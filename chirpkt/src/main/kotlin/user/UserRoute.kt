@@ -10,8 +10,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.resources.Resource
 import io.ktor.server.auth.authenticate
 import io.ktor.server.routing.Route
-import org.koin.ktor.ext.inject
-import kotlin.getValue
 
 @Resource("users")
 internal class UserRoute
@@ -19,10 +17,11 @@ internal class UserRoute
 @Resource("login")
 internal class LoginRoute
 
-internal fun Route.userRoutes() {
-    val userService by inject<UserService>()
-    val refreshService by inject<RefreshService>()
-    val tokenService by inject<JwtService>()
+internal fun Route.userRoutes(
+    userService: UserService,
+    refreshService: RefreshService,
+    tokenService: JwtService,
+) {
 
     // create user
     post<UserRoute, UserRequest, UserResponse>(HttpStatusCode.Created) { _, req ->

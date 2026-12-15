@@ -6,10 +6,8 @@ import io.ktor.server.application.*
 import io.ktor.server.auth.*
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
-import org.koin.ktor.ext.inject
 import post
 import user.UserService
-import kotlin.getValue
 
 @Resource("polka")
 internal class PolkaRoute {
@@ -84,8 +82,7 @@ internal fun AuthenticationConfig.configurePolkaAuth(polka: AppConfig.Polka) {
     }
 }
 
-internal fun Route.polkaWebhook() {
-    val userService by inject<UserService>()
+internal fun Route.polkaWebhook(userService: UserService) {
 
     authenticate("ApiKey") {
         post<PolkaRoute.Webhooks, PolkaRequest, Unit>(HttpStatusCode.NoContent) { _, req ->

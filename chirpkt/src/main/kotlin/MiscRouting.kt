@@ -6,9 +6,7 @@ import io.ktor.server.http.content.staticFileSystem
 import io.ktor.server.resources.*
 import io.ktor.server.routing.Route
 import kotlinx.html.*
-import org.koin.ktor.ext.inject
 import java.util.concurrent.atomic.AtomicLong
-import kotlin.getValue
 
 @Resource("healthz")
 internal class Healthz
@@ -29,8 +27,7 @@ internal fun Route.miscApiRoutes() {
 
 private val hitCount = AtomicLong()
 
-internal fun Route.miscRoutes(isDev: Boolean) {
-    val userService by inject<UserService>()
+internal fun Route.miscRoutes(isDev: Boolean, userService: UserService) {
 
     get<Admin.Metrics> {
         call.respondHtml {

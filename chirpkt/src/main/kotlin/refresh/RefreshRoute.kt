@@ -7,9 +7,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.resources.Resource
 import io.ktor.server.auth.*
 import io.ktor.server.routing.Route
-import org.koin.ktor.ext.inject
 import tokens.JwtService
-import kotlin.getValue
 
 @Resource("refresh")
 internal class RefreshRoute()
@@ -26,9 +24,7 @@ internal fun AuthenticationConfig.configureBearerRefresh() {
     }
 }
 
-internal fun Route.refreshRoutes() {
-    val refreshService by inject<RefreshService>()
-    val tokenService by inject<JwtService>()
+internal fun Route.refreshRoutes(refreshService: RefreshService, tokenService: JwtService) {
 
     authenticate("refresh-token") {
         // login via refresh
