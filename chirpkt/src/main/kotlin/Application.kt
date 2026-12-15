@@ -1,10 +1,8 @@
 import io.ktor.server.application.*
 import io.ktor.server.netty.EngineMain
+import io.ktor.server.plugins.di.*
 
 import chirp.ChirpService
-import org.koin.dsl.module
-import org.koin.ktor.plugin.Koin
-import org.koin.logger.slf4jLogger
 import refresh.RefreshService
 import tokens.JwtService
 import user.UserService
@@ -22,15 +20,13 @@ fun Application.module() {
 }
 
 internal fun Application.doModule(db: Database, config: AppConfig.App) {
-    val module = module {
-        single { UserService(db) }
-        single { RefreshService(db) }
-        single { JwtService(config.jwt) }
-        single { ChirpService(db) }
-    }
-    install(Koin) {
-        slf4jLogger()
-        modules(module)
+    install(DI)
+    dependencies {
+        provide<Database> { db }
+        provide { UserService(resolve()) }
+        provide { RefreshService(resolve()) }
+        provide { JwtService(config.jwt) }
+        provide { ChirpService(resolve()) }
     }
     configureSerialization()
     configureSecurity(config.polka)

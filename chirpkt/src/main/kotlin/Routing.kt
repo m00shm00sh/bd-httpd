@@ -1,10 +1,15 @@
+import chirp.ChirpService
 import chirp.chirpRoutes
+import refresh.RefreshService
 import refresh.refreshRoutes
+import tokens.JwtService
+import user.UserService
 import user.userRoutes
 import webhook.polkaWebhook
 
 import io.ktor.http.*
 import io.ktor.server.application.*
+import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.response.*
 import io.ktor.server.resources.*
@@ -12,6 +17,11 @@ import io.ktor.server.routing.*
 
 
 internal fun Application.configureRouting(isDev: Boolean) {
+    val userService: UserService by dependencies
+    val refreshService: RefreshService by dependencies
+    val jwtService: JwtService by dependencies
+    val chirpService: ChirpService by dependencies
+
     install(StatusPages) {
         exception<Throwable> { call, cause ->
             call.respondText(text = "500: $cause" , status = HttpStatusCode.InternalServerError)
@@ -33,13 +43,13 @@ internal fun Application.configureRouting(isDev: Boolean) {
 
     routing {
         route("api") {
-            userRoutes()
-            chirpRoutes()
-            refreshRoutes()
-            polkaWebhook()
+            userRoutes(userService, refreshService, jwtService)
+            chirpRoutes(jwtService, chirpService)
+            refreshRoutes(refreshService, jwtService)
+            polkaWebhook(userService)
             miscApiRoutes()
         }
-        miscRoutes(isDev)
+        miscRoutes(isDev, userService)
     }
 }
 

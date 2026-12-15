@@ -8,11 +8,9 @@ import io.ktor.server.auth.authenticate
 import io.ktor.server.routing.Route
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import org.koin.ktor.ext.inject
 import post
 import tokens.JwtService
 import java.util.UUID
-import kotlin.getValue
 
 @Resource("chirps")
 internal class ChirpRoute(
@@ -29,9 +27,7 @@ internal class ChirpRoute(
     )
 }
 
-internal fun Route.chirpRoutes() {
-    val jwtService by inject<JwtService>()
-    val chirpService by inject<ChirpService>()
+internal fun Route.chirpRoutes(jwtService: JwtService, chirpService: ChirpService) {
 
     authenticate("access") {
         // create chirp
