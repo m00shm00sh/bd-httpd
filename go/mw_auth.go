@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"net/http"
@@ -105,11 +106,13 @@ func (ac *apiConf) authJwt(next http.Handler) http.Handler {
 
 func (ac *apiConf) authPolka(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := r.Context().Value("Auth-ApiKey")
-		if token == nil {
-			panic("expected Auth-ApiKey")
+		token, ok := r.Context().Value("Auth-ApiKey").(string)
+		if !ok {
+			w.WriteHeader(401)
+			w.Write([]byte("missing api-key"))
+			return
 		}
-		if token.(string) != ac.polka {
+		if subtle.ConstantTimeCompare([]byte(token), []byte(ac.polka)) != 1 {
 			w.WriteHeader(401)
 			w.Write([]byte("invalid api-key"))
 			return

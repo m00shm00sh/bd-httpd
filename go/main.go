@@ -20,7 +20,7 @@ func main() {
 	jwtIssuer := os.Getenv("JWT_ISSUER")
 	polka := os.Getenv("POLKA_KEY")
 
-	if strings.Contains(polka, "insert your own") {
+	if strings.Contains(polka, "insert your own") || strings.TrimSpace(polka) == "" {
 		panic("unset POLKA_KEY")
 	}
 	if strings.Contains(jwtSecretStr, "insert your own") {
