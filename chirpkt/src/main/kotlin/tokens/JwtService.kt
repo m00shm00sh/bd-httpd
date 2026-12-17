@@ -11,13 +11,23 @@ import io.ktor.server.auth.principal
 import user.UserService
 import java.util.UUID
 import kotlin.time.Clock
+import kotlin.uuid.Uuid
+import kotlin.uuid.toJavaUuid
 import kotlin.time.ExperimentalTime
 import kotlin.time.toJavaInstant
 
 internal class JwtService(private val config: AppConfig.Jwt) {
+    init {
+        require(config.issuer.isNotBlank()) { "JWT issuer must not be blank" }
+        require(config.secret.value.toByteArray(Charsets.UTF_8).size >= 32) {
+            "JWT secret must be at least 32 bytes"
+        }
+    }
+
     val verifier: JWTVerifier = JWT
         .require(Algorithm.HMAC256(config.secret.value))
         .withIssuer(config.issuer)
+        .withClaimPresence("exp")
         .build()
 
     fun createToken(user: UUID): String {
@@ -32,7 +42,8 @@ internal class JwtService(private val config: AppConfig.Jwt) {
     suspend fun validator(credential: JWTCredential, userService: UserService): JWTPrincipal? {
         val user = credential.payload
             .getClaim(CLAIM_USER).asString()
-            .let(UUID::fromString)
+            ?.let(Uuid::parseOrNull)
+            ?.toJavaUuid()
             ?: return null
         userService.existsUserForId(user).takeIf { it } ?: return null
         return JWTPrincipal(credential.payload)
@@ -42,7 +53,8 @@ internal class JwtService(private val config: AppConfig.Jwt) {
     fun getUser(call: ApplicationCall): UUID? =
         call.principal<JWTPrincipal>()?.payload
             ?.getClaim(CLAIM_USER)?.asString()
-            ?.let(UUID::fromString)
+            ?.let(Uuid::parseOrNull)
+            ?.toJavaUuid()
 
     companion object {
         private const val CLAIM_USER = "user"

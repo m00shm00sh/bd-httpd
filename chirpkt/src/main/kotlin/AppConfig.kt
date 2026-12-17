@@ -13,8 +13,8 @@ internal object AppConfig {
     )
 
     data class Jwt(
-        val issuer: String = "http://chirp:mem/",
-        val secret: Secret = Secret(RefreshService.hexString()),
+        val issuer: String,
+        val secret: Secret,
         val timeout: Duration = 1.toDuration(DurationUnit.HOURS)
     )
 
