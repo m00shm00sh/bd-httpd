@@ -31,7 +31,13 @@ public class UserService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        var user = findUserById(UUID.fromString(username));
+        final UUID id;
+        try {
+            id = UUID.fromString(username);
+        } catch (IllegalArgumentException ex) {
+            throw new UsernameNotFoundException("invalid user id", ex);
+        }
+        var user = findUserById(id);
         return new UserInfoDetails(user);
     }
     public User addUser(User u) {
