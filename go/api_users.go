@@ -31,8 +31,13 @@ func (ac *apiConf) doRegisterUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	uid, err := uuid.NewV7()
+	if err != nil {
+		dataError(fmt.Sprintf("UUID: %s", err.Error()), w, 500)
+		return
+	}
 	uRow, err := ac.db.CreateUser(r.Context(), database.CreateUserParams{
-		uuid.New(),
+		uid,
 		uPass,
 		req.Email,
 	})

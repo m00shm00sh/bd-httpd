@@ -20,8 +20,7 @@ async def create_chirp(c: AsyncConnection, uid: UUID, ch: ChirpEntry) -> ChirpRe
 
 # pylint: disable=redefined-builtin
 async def get_chirps(c: AsyncConnection, uid: UUID | None) -> list[ChirpResponse]:
-    q = (select(Chirps.c['id', 'created_at', 'updated_at', 'body', 'user_id'])
-         .where(Chirps.c.updated_at is not None))
+    q = select(Chirps.c['id', 'created_at', 'updated_at', 'body', 'user_id'])
     if uid is not None:
         q = q.where(Chirps.c.user_id == uid)
     rows = (await c.execute(q)).all()

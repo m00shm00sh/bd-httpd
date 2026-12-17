@@ -1,17 +1,14 @@
 -- name: CreateChirp :one
-INSERT INTO Chirps (id, body, user_id)  VALUES (?, ?, ?) RETURNING *;
+INSERT INTO chirps (id, body, user_id) VALUES (?, ?, ?) RETURNING *;
 
 -- name: GetAllChirps :many
-SELECT * FROM Chirps;
+SELECT * FROM chirps;
 
 -- name: GetChirp :one
-SELECT * FROM Chirps WHERE id = ?;
+SELECT * FROM chirps WHERE id = ?;
 
 -- name: GetChirpsForUser :many
-SELECT * FROM Chirps WHERE user_id = ? ORDER BY created_at;
+SELECT * FROM chirps WHERE user_id = ? ORDER BY created_at;
 
 -- name: DeleteChirp :exec
-DELETE FROM Chirps WHERE id = ?;
-
--- name: DeleteChirps :exec
-DELETE FROM Chirps;
+DELETE FROM chirps WHERE id = ?;

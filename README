@@ -1,7 +1,26 @@
 Bootdev HTTP server in various languages and frameworks:
-chirpKtTest - Kotlin Ktor client test
-chirpkt - Kotlin, Ktor, Koin, Jooq, Jooq, Sqlite
-go - Go, stdlib net/http, Sqlc, Goose, Sqlite
-jchirp - Java, Lombok, Spring Boot (JPA, Security, Thymeleaf, Web), Hibernate, Flyway, Sqlite
-python - Python, Fastapi, Pydantic, Sqlalchemy, Alembic, Sqlite 
-aspnet - C# ASP.NET, Entity Framework, Razor Pages
+
+- chirpKtTest - Kotlin Ktor client test
+- chirpkt - Kotlin, Ktor, Koin, Jooq, Sqlite
+- go - Go, stdlib net/http, Sqlc, Goose, Sqlite
+- jchirp - Java, Lombok, Spring Boot (JPA, Security, Thymeleaf, Web),
+  Hibernate, Flyway, Sqlite
+- python - Python, Fastapi, Pydantic, Sqlalchemy, Alembic, Sqlite
+- aspnet - C# ASP.NET, Entity Framework, Razor Pages, Postgres
+- expressTS - TypeScript, Express, Drizzle ORM, Postgres
+
+The subprojects are self-contained: each keeps its own migration tooling
+and schema definitions, with no shared cross-project schema or test harness.
+
+## Database split
+
+- **PostgreSQL 18+ (`aspnet`, `expressTS`)**: uses server-side UUIDv7
+  defaults (`uuidv7()`), `timestamptz` columns in UTC, boolean
+  `is_chirpy_red`, non-null cascading foreign keys, `varchar(64)` refresh
+  tokens, and per-row `BEFORE UPDATE` `set_timestamp` triggers for
+  `updated_at`.
+- **SQLite (`chirpkt`, `go`, `jchirp`, `python`)**: uses application-generated
+  UUIDv7 identifiers, UTC timestamps with subsecond precision, boolean
+  `is_chirpy_red`, non-null cascading foreign keys, `varchar(64)` refresh
+  tokens, and per-row `AFTER UPDATE` triggers for `updated_at`. SQLite
+  connections must enable foreign-key enforcement.

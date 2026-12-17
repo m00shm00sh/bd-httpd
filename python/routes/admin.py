@@ -24,4 +24,5 @@ async def do_reset(c: config_dep, db: db_dep):
     if not c.is_dev:
         raise HTTPException(403, 'not in dev mode')
     await delete_all_users(db)
+    hitcount.reset_hit_count()
     return Response("", media_type="text/plain")

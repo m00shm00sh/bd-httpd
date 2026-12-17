@@ -34,7 +34,7 @@ func main() {
 	}
 	jwtSecret := []byte(jwtSecretStr)
 
-	dbConn, err := sql.Open("sqlite3", dbUrl)
+	dbConn, err := sql.Open("sqlite3", sqliteDSN(dbUrl))
 	if err != nil {
 		panic(err)
 	}
@@ -54,4 +54,15 @@ func main() {
 	mux := ac.configureRoutes()
 	s := http.Server{Handler: mux, Addr: ":8080"}
 	s.ListenAndServe()
+}
+
+func sqliteDSN(dbURL string) string {
+	if strings.Contains(dbURL, "_foreign_keys=") || strings.Contains(dbURL, "_fk=") {
+		return dbURL
+	}
+	sep := "?"
+	if strings.Contains(dbURL, "?") {
+		sep = "&"
+	}
+	return dbURL + sep + "_foreign_keys=on"
 }

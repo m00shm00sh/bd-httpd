@@ -43,14 +43,10 @@ type chirpResponse struct {
 }
 
 func dbChirpToChirpResponse(row *database.Chirp) chirpResponse {
-	updated := time.Time{}
-	if row.UpdatedAt.Valid {
-		updated = row.UpdatedAt.Time
-	}
 	return chirpResponse{
 		row.ID.(string),
 		row.CreatedAt,
-		updated,
+		row.UpdatedAt,
 		row.Body,
 		row.UserID.(string),
 	}
@@ -74,8 +70,13 @@ func (ac *apiConf) doPostChirp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	chirpID, err := uuid.NewV7()
+	if err != nil {
+		dataError(fmt.Sprintf("UUID: %s", err.Error()), w, 500)
+		return
+	}
 	cRow, err := ac.db.CreateChirp(r.Context(), database.CreateChirpParams{
-		uuid.New(),
+		chirpID,
 		req.Body,
 		uid,
 	})

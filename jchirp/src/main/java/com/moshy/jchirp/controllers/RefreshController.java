@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.function.*;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 
@@ -33,7 +34,9 @@ class RefreshController {
     Map<String, String> getAccessToken(List<String> authorizations) {
         String token = HeaderSupport.getByType(authorizations, "Bearer")
             .orElseThrow(AuthenticationException::new);
-        var row = refreshRepo.findByTokenAndExpiresAtGreaterThanAndRevokedAtIsNull(token, LocalDateTime.now())
+        var row = refreshRepo
+            .findByTokenAndExpiresAtGreaterThanAndRevokedAtIsNull(
+                token, LocalDateTime.now(ZoneOffset.UTC))
             .orElseThrow(AuthenticationException::new);
         return Map.of("token", jwt.generateToken(row.getUser().getId()));
     }
@@ -42,7 +45,7 @@ class RefreshController {
     void revokeToken(List<String> authorizations) {
         String token = HeaderSupport.getByType(authorizations, "Bearer")
             .orElseThrow(AuthenticationException::new);
-        if (refreshRepo.revokeToken(token, LocalDateTime.now()) == 0)
+        if (refreshRepo.revokeToken(token, LocalDateTime.now(ZoneOffset.UTC)) == 0)
             log.info("revoke failed to match a row: token={}", token);
     }
 }

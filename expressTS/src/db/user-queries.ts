@@ -19,11 +19,13 @@ export const createUser = async (u: UserRequestForStorage): Promise<UserResponse
 		 id: row.id,
 		 createdAt: row.createdAt,
 		 updatedAt: row.updatedAt,
-		 isChirpyRed: row.isChirpyRed !== 0,
+		 isChirpyRed: row.isChirpyRed,
 	}
 }
 		 
-export const findUserByEmail = async (email: string): Promise<UserResponse & {password: HashedPassword} | undefined> => {
+export const findUserByEmail = async (
+	email: string
+): Promise<UserResponse & { password: HashedPassword } | undefined> => {
 	const row_ = await db.select({ id: users.id,
 			     	        createdAt: users.createdAt,
 			     		updatedAt: users.updatedAt,
@@ -36,8 +38,8 @@ export const findUserByEmail = async (email: string): Promise<UserResponse & {pa
 		.limit(1)
 	if (row_.length < 1)
 		return undefined
-	const {password, isChirpyRed, ...r} = row_[0]
-	return {...r, isChirpyRed: isChirpyRed !== 0, password: { value: password }}
+	const {password, ...r} = row_[0]
+	return {...r, password: { value: password }}
 }
 
 export const updateUser = async (u: UserRequestForStorage, id: string): Promise<void> => {
@@ -50,7 +52,7 @@ export const updateUser = async (u: UserRequestForStorage, id: string): Promise<
 
 export const upgradeUserToRed = async (id: string): Promise<boolean> => {
 	const rows = await db.update(users)
-		.set({ isChirpyRed: 1 })
+		.set({ isChirpyRed: true })
 		.where(eq(users.id, id))
 		.returning({ red: users.isChirpyRed })
 	

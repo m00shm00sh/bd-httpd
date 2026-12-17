@@ -18,7 +18,7 @@ internal static class RepositoryExtensions
             {
                 Token = token,
                 UserId = id,
-                ExpiresAt = DateTime.UtcNow.AddDays(60).ToLocalTime(),
+                ExpiresAt = DateTime.UtcNow.AddDays(60),
             };
             await ctx.RefreshTokens.AddAsync(row, ct);
             await ctx.SaveChangesAsync(ct);
@@ -27,7 +27,7 @@ internal static class RepositoryExtensions
 
         public async Task<Guid?> FindUserByRefreshToken(string token, CancellationToken ct)
         {
-            var now = DateTime.UtcNow.ToLocalTime();
+            var now = DateTime.UtcNow;
             var row = await ctx.RefreshTokens.FirstOrDefaultAsync(
                 r => r.Token == token && r.ExpiresAt > now && r.RevokedAt == null, ct);
             return row?.UserId;
@@ -35,7 +35,7 @@ internal static class RepositoryExtensions
 
         public async Task RevokeRefreshToken(string token, CancellationToken ct)
         {
-            var now = DateTime.UtcNow.ToLocalTime();
+            var now = DateTime.UtcNow;
             var row = await ctx.RefreshTokens.FirstOrDefaultAsync(r => r.Token == token, ct);
             if (row is null)
                 return;

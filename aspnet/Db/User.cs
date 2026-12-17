@@ -12,7 +12,7 @@ public partial class User
 
     public string Pass { get; set; } = null!;
 
-    public int IsChirpyRed { get; set; }
+    public bool IsChirpyRed { get; set; }
 
     public virtual ICollection<Chirp> Chirps { get; set; } = new List<Chirp>();
 

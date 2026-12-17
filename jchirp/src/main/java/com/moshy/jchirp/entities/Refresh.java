@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 @Setter
 @ToString
 @Entity
-@Table(name = "Refresh_tokens")
+@Table(name = "refresh_tokens")
 public class Refresh extends TableBase {
     @Column(updatable = false)
     @Id

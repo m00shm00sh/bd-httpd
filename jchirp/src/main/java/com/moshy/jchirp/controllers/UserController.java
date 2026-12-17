@@ -60,7 +60,7 @@ class UserController {
         var refresh = new Refresh();
         refresh.setToken(refreshToken);
         refresh.setUser(u);
-        refresh.setExpiresAt(LocalDateTime.now().plusDays(60));
+        refresh.setExpiresAt(LocalDateTime.now(ZoneOffset.UTC).plusDays(60));
         refreshRepo.save(refresh);
         UserWithRefreshToken response = new UserWithRefreshToken();
         response.setId(u.getId());

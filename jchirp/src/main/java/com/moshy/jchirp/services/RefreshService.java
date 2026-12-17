@@ -11,6 +11,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 @AllArgsConstructor
 @Service("LookupByRefresh")
@@ -20,7 +21,9 @@ public class RefreshService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        var user = repository.findByTokenAndExpiresAtGreaterThanAndRevokedAtIsNull(username, LocalDateTime.now())
+        var user = repository
+            .findByTokenAndExpiresAtGreaterThanAndRevokedAtIsNull(
+                username, LocalDateTime.now(ZoneOffset.UTC))
             .orElseThrow(() -> new UsernameNotFoundException("token not found"));
         var uid = user.getUser().getId();
         return userRepository.findById(uid)
