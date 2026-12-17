@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"database/sql"
 	"dev.null/m00shm00sh/httpd/internal/database"
 	"github.com/joho/godotenv"
@@ -17,15 +16,23 @@ func main() {
 	godotenv.Load()
 	dbUrl := os.Getenv("DB_URL")
 	isDev := os.Getenv("PLATFORM") == "dev"
-	jwtSecret := []byte(os.Getenv("JWT_SECRET"))
+	jwtSecretStr := os.Getenv("JWT_SECRET")
+	jwtIssuer := os.Getenv("JWT_ISSUER")
 	polka := os.Getenv("POLKA_KEY")
 
-	if strings.Contains(polka, "insert your own") {
+	if strings.Contains(polka, "insert your own") || strings.TrimSpace(polka) == "" {
 		panic("unset POLKA_KEY")
 	}
-	if bytes.Contains(jwtSecret, []byte("insert your own")) {
+	if strings.Contains(jwtSecretStr, "insert your own") {
 		panic("unset JWT_SECRET")
 	}
+	if strings.TrimSpace(jwtSecretStr) == "" || len(jwtSecretStr) < 32 {
+		panic("JWT_SECRET must be at least 32 bytes")
+	}
+	if jwtIssuer == "" {
+		jwtIssuer = "chirpy"
+	}
+	jwtSecret := []byte(jwtSecretStr)
 
 	dbConn, err := sql.Open("sqlite3", dbUrl)
 	if err != nil {
@@ -39,7 +46,7 @@ func main() {
 		isDev:           isDev,
 		logger:          slog.Default(),
 		polka:           polka,
-		jwtIssuer:       "chirpy",
+		jwtIssuer:       jwtIssuer,
 		jwtSecret:       jwtSecret,
 		passwordEncoder: bcryptEncoder{},
 	}

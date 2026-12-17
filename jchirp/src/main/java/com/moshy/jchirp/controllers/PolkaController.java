@@ -3,6 +3,7 @@ package com.moshy.jchirp.controllers;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.moshy.jchirp.repositories.UserRepository;
+import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -27,6 +28,12 @@ public class PolkaController {
 
     public PolkaController(UserRepository userRepo) {
         this.userRepo = userRepo;
+    }
+
+    @PostConstruct
+    void validatePolkaKey() {
+        if (polkaKey == null || polkaKey.isBlank())
+            throw new IllegalStateException("polka.key must not be blank");
     }
 
     @Transactional

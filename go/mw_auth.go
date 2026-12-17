@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 	"net/http"
 	"strings"
 )
@@ -61,34 +63,39 @@ func authBearer(next http.Handler) http.Handler {
 
 func (ac *apiConf) authJwt(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var err error
-		var token *jwt.Token
-		var idStr string
-		var iss string
-		tokenStr_ := r.Context().Value("Auth-Bearer")
-		if tokenStr_ == nil {
-			panic("expected Auth-Bearer")
+		tokenStr, ok := r.Context().Value("Auth-Bearer").(string)
+		if !ok {
+			w.WriteHeader(401)
+			w.Write([]byte("missing bearer token"))
+			return
 		}
-		tokenStr := tokenStr_.(string)
-		token, err = jwt.ParseWithClaims(
+		token, err := jwt.ParseWithClaims(
 			tokenStr, &jwt.RegisteredClaims{},
 			func(_ *jwt.Token) (any, error) { return ac.jwtSecret, nil },
+			jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+			jwt.WithIssuer(ac.jwtIssuer),
+			jwt.WithExpirationRequired(),
 		)
-		if err != nil {
+		if err != nil || !token.Valid {
 			w.WriteHeader(401)
 			w.Write([]byte("bad token"))
 			return
 		}
-		idStr, err = token.Claims.GetSubject()
+		idStr, err := token.Claims.GetSubject()
 		if err != nil || idStr == "" {
 			w.WriteHeader(401)
 			w.Write([]byte("invalid user"))
 			return
 		}
-		iss, err = token.Claims.GetIssuer()
-		if iss != ac.jwtIssuer {
+		if _, err := uuid.Parse(idStr); err != nil {
 			w.WriteHeader(401)
-			w.Write([]byte("invalid issuer"))
+			w.Write([]byte("invalid user"))
+			return
+		}
+		exists, err := ac.db.UserExists(r.Context(), idStr)
+		if err != nil || exists != 1 {
+			w.WriteHeader(401)
+			w.Write([]byte("invalid user"))
 			return
 		}
 		ctx := context.WithValue(r.Context(), "Auth-User", idStr)
@@ -99,11 +106,13 @@ func (ac *apiConf) authJwt(next http.Handler) http.Handler {
 
 func (ac *apiConf) authPolka(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := r.Context().Value("Auth-ApiKey")
-		if token == nil {
-			panic("expected Auth-ApiKey")
+		token, ok := r.Context().Value("Auth-ApiKey").(string)
+		if !ok {
+			w.WriteHeader(401)
+			w.Write([]byte("missing api-key"))
+			return
 		}
-		if token.(string) != ac.polka {
+		if subtle.ConstantTimeCompare([]byte(token), []byte(ac.polka)) != 1 {
 			w.WriteHeader(401)
 			w.Write([]byte("invalid api-key"))
 			return

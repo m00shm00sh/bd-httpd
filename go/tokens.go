@@ -45,7 +45,9 @@ func (ac *apiConf) makeJwt(uuidStr string, exp time.Duration) (string, error) {
 
 func (ac *apiConf) makeRefreshToken(ctx context.Context, uuidStr string) (string, error) {
 	k := make([]byte, 32)
-	rand.Read(k)
+	if _, err := rand.Read(k); err != nil {
+		return "", fmt.Errorf("random: %w", err)
+	}
 	token := hex.EncodeToString(k)
 	now := time.Now().UTC()
 	err := ac.db.CreateRefresh(ctx, database.CreateRefreshParams{

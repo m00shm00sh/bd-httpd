@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken'
 import type { JwtPayload } from 'jsonwebtoken'
 import { config } from './config'
 import { Unauthorized } from './errors'
+import { userExists } from './db/user-queries'
 
 export type HashedPassword = { value: string }
 
@@ -25,16 +26,23 @@ export const generateJwt = (uid: string) => {
 	return token
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 const extractSubject = (bearer: string): string => {
-	let decoded: payload
+	let decoded: JwtPayload
 	try {
-		decoded = jwt.verify(bearer, config.jwtSecret) as JwtPayload
+		decoded = jwt.verify(bearer, config.jwtSecret, {
+			algorithms: ['HS256'],
+			issuer: config.jwtIssuer,
+		}) as JwtPayload
 	} catch (e) {
 		throw new Unauthorized('bad token')
 	}
+	if (typeof decoded !== 'object' || decoded === null)
+		throw new Unauthorized('bad token')
 	if (decoded.iss !== config.jwtIssuer)
 		throw new Unauthorized('bad token')
-	if (!decoded.sub)
+	if (typeof decoded.sub !== 'string' || !UUID_PATTERN.test(decoded.sub))
 		throw new Unauthorized('bad token')
 	return decoded.sub
 }
@@ -62,10 +70,16 @@ export const getUserFromRequest = (req: Request): string => {
 	return u
 }
 
-export const requireJwt = (req: Request, res: Response, next: NextFunction): void => {
-	const user = extractSubject(extractBearer(req)) // throws
-	addUserToRequest(req, user)
-	next()
+export const requireJwt = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+	try {
+		const user = extractSubject(extractBearer(req))
+		if (!(await userExists(user)))
+			throw new Unauthorized('bad token')
+		addUserToRequest(req, user)
+		next()
+	} catch (e) {
+		next(e)
+	}
 }
 
 export const createRefreshToken = () => randomBytes(32).toString('hex')

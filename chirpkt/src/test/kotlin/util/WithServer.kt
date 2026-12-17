@@ -1,6 +1,7 @@
 package util
 
 import AppConfig
+import com.sksamuel.hoplite.Secret
 import doModule
 
 import com.zaxxer.hikari.HikariDataSource
@@ -13,7 +14,7 @@ internal fun withServer(block: suspend HttpClient.(AppConfig.App) -> Unit) =
     testApplication {
         val config = AppConfig.App(
             db = HikariDataSource(),
-            jwt = AppConfig.Jwt(issuer = "test:mem"),
+            jwt = AppConfig.Jwt(issuer = "test:mem", secret = Secret("test-secret-must-be-at-least-32-bytes-long")),
             polka = AppConfig.Polka("f271c81ff7084ee5b99a5091b42d486e"),
             platform = "dev"
         )

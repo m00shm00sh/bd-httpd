@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 using aspnet.Auth;
 using aspnet.Chirp;
@@ -35,6 +36,23 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = TokenService.MakeJwtValidationParameters(builder.Configuration);
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var userId = context.Principal?.GetSubjectId();
+                if (userId is null)
+                {
+                    context.Fail("invalid subject");
+                    return;
+                }
+                var db = context.HttpContext.RequestServices.GetRequiredService<BdChirpyContext>();
+                var exists = await db.Users.AnyAsync(
+                    u => u.Id == userId.Value, context.HttpContext.RequestAborted);
+                if (!exists)
+                    context.Fail("user not found");
+            }
+        };
     });
 builder.Services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(options =>
 {

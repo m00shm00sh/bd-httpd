@@ -88,17 +88,26 @@ func (ac *apiConf) doRefresh(w http.ResponseWriter, r *http.Request) {
 
 	_uid, err := ac.db.GetUserByRefresh(r.Context(), database.GetUserByRefreshParams{
 		token,
-		now.Add(time.Hour),
+		now,
 	})
 	if err != nil {
 		w.WriteHeader(401)
 		w.Write([]byte("expired or revoked refresh"))
 		return
 	}
-	uid := _uid.(string)
+	uid, ok := _uid.(string)
+	if !ok {
+		w.WriteHeader(401)
+		w.Write([]byte("invalid refresh token"))
+		return
+	}
 
-	jwt, err := ac.makeJwt(uid, time.Hour)
-	writeJson(refreshResponse{jwt}, w, 200)
+	accessToken, err := ac.makeJwt(uid, time.Hour)
+	if err != nil {
+		dataError(err.Error(), w, 500)
+		return
+	}
+	writeJson(refreshResponse{accessToken}, w, 200)
 }
 
 func (ac *apiConf) doRevoke(w http.ResponseWriter, r *http.Request) {

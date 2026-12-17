@@ -10,11 +10,15 @@ internal object AppConfig {
 
     data class Polka(
         val key: String
-    )
+    ) {
+        init {
+            require(key.isNotBlank()) { "Polka API key must not be blank" }
+        }
+    }
 
     data class Jwt(
-        val issuer: String = "http://chirp:mem/",
-        val secret: Secret = Secret(RefreshService.hexString()),
+        val issuer: String,
+        val secret: Secret,
         val timeout: Duration = 1.toDuration(DurationUnit.HOURS)
     )
 
