@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using aspnet.Db;
+using aspnet.Util;
 
 namespace aspnet.Chirp;
 
@@ -20,8 +21,8 @@ internal static class RepositoryExtensions
 
             return new Response(
                 Id: dbChirp.Id, 
-                CreatedAt: new DateTimeOffset(dbChirp.CreatedAt),
-                UpdatedAt: new DateTimeOffset(dbChirp.UpdatedAt),
+                CreatedAt: dbChirp.CreatedAt.ToUtcOffset(),
+                UpdatedAt: dbChirp.UpdatedAt.ToUtcOffset(),
                 Body: dbChirp.Body,
                 UserId: userId
             );
@@ -38,8 +39,8 @@ internal static class RepositoryExtensions
             var list = await q.AsAsyncEnumerable()
                 .Select(chirp => new Response(
                     Id: chirp.Id,
-                    CreatedAt: new DateTimeOffset(chirp.CreatedAt),
-                    UpdatedAt: new DateTimeOffset(chirp.UpdatedAt),
+                    CreatedAt: chirp.CreatedAt.ToUtcOffset(),
+                    UpdatedAt: chirp.UpdatedAt.ToUtcOffset(),
                     Body: chirp.Body,
                     UserId: chirp.UserId
                 ))
@@ -54,8 +55,8 @@ internal static class RepositoryExtensions
                 return null;
             return new Response(
                 Id: row.Id,
-                CreatedAt: new DateTimeOffset(row.CreatedAt),
-                UpdatedAt: new DateTimeOffset(row.UpdatedAt),
+                CreatedAt: row.CreatedAt.ToUtcOffset(),
+                UpdatedAt: row.UpdatedAt.ToUtcOffset(),
                 Body: row.Body,
                 UserId: row.UserId
             );

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 
 using aspnet.Db;
+using aspnet.Util;
 
 namespace aspnet.User;
 
@@ -21,9 +22,9 @@ internal static class RepositoryExtensions
 
             return new Response(
                 Id: dbUser.Id, 
-                CreatedAt: new DateTimeOffset(dbUser.CreatedAt), UpdatedAt: new DateTimeOffset(dbUser.UpdatedAt),
+                CreatedAt: dbUser.CreatedAt.ToUtcOffset(), UpdatedAt: dbUser.UpdatedAt.ToUtcOffset(),
                 Email: user.Email,
-                IsChirpyRed: dbUser.IsChirpyRed > 0
+                IsChirpyRed: dbUser.IsChirpyRed
             );
         }
 
@@ -35,8 +36,8 @@ internal static class RepositoryExtensions
             return Tuple.Create(
                 new Response(
                     Id: row.Id,
-                    CreatedAt: new DateTimeOffset(row.CreatedAt), UpdatedAt: new DateTimeOffset(row.UpdatedAt),
-                    Email: row.Email, IsChirpyRed: row.IsChirpyRed > 0
+                    CreatedAt: row.CreatedAt.ToUtcOffset(), UpdatedAt: row.UpdatedAt.ToUtcOffset(),
+                    Email: row.Email, IsChirpyRed: row.IsChirpyRed
                 ),
                 HashedPassword.FromHashed(row.Pass)
             );
@@ -55,8 +56,8 @@ internal static class RepositoryExtensions
 
             return new Response(
                 Id: row.Id,
-                CreatedAt: new DateTimeOffset(row.CreatedAt), UpdatedAt: new DateTimeOffset(row.UpdatedAt),
-                Email: row.Email, IsChirpyRed: row.IsChirpyRed > 0
+                CreatedAt: row.CreatedAt.ToUtcOffset(), UpdatedAt: row.UpdatedAt.ToUtcOffset(),
+                Email: row.Email, IsChirpyRed: row.IsChirpyRed
             );
         }
 
@@ -65,7 +66,7 @@ internal static class RepositoryExtensions
             var row = await ctx.Users.FindAsync([id], ct);
             if (row is null)
                 return false;
-            return row.IsChirpyRed > 0;
+            return row.IsChirpyRed;
         }
 
         public async Task<bool> UpgradeUserToRed(Guid id, CancellationToken ct)
@@ -73,7 +74,7 @@ internal static class RepositoryExtensions
             var row = await ctx.Users.FindAsync([id], ct);
             if (row is null)
                 return false;
-            row.IsChirpyRed = 1;
+            row.IsChirpyRed = true;
             await ctx.SaveChangesAsync(ct);
             return true;
         }
