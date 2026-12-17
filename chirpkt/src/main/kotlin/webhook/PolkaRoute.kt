@@ -8,6 +8,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import post
 import user.UserService
+import java.security.MessageDigest
 
 @Resource("polka")
 internal class PolkaRoute {
@@ -76,8 +77,13 @@ private fun AuthenticationConfig.apiKey(configure: ApikeyAuthProvider.Config.() 
 
 internal fun AuthenticationConfig.configurePolkaAuth(polka: AppConfig.Polka) {
     apiKey {
-        validate {
-            it.takeIf { it == polka.key }?.let { _ -> ApikeyPrincipal(it) }
+        validate { key ->
+            key.takeIf {
+                MessageDigest.isEqual(
+                    it.toByteArray(Charsets.UTF_8),
+                    polka.key.toByteArray(Charsets.UTF_8)
+                )
+            }?.let { _ -> ApikeyPrincipal(key) }
         }
     }
 }

@@ -10,7 +10,11 @@ internal object AppConfig {
 
     data class Polka(
         val key: String
-    )
+    ) {
+        init {
+            require(key.isNotBlank()) { "Polka API key must not be blank" }
+        }
+    }
 
     data class Jwt(
         val issuer: String,
