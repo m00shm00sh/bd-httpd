@@ -11,7 +11,7 @@ import org.hibernate.validator.constraints.Length;
 @Setter
 @Entity
 @NoArgsConstructor
-@Table(name = "Chirps")
+@Table(name = "chirps")
 public class Chirp extends IdTableBase {
 
     @NotNull
