@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto'
 import { Application, Request, Response, NextFunction } from 'express'
 
 import { config } from './config'
@@ -7,10 +8,16 @@ import { PolkaHookSchema } from './models'
 
 import { upgradeUserToRed } from './db/user-queries'
 
+const keysEqual = (a: string, b: string): boolean => {
+	const ab = Buffer.from(a, 'utf8')
+	const bb = Buffer.from(b, 'utf8')
+	return ab.length === bb.length && timingSafeEqual(ab, bb)
+}
+
 export const requireApikey = (req: Request, res: Response, next: NextFunction): void => {
 	const exp = config.polkaKey
 	const got = extractAuth(req, 'apikey')
-	if (exp !== got)
+	if (!keysEqual(exp, got))
 		throw new Unauthorized('bad apikey')
 	next()
 }
