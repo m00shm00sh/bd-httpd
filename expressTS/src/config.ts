@@ -15,8 +15,15 @@ type Config = {
 
 const envOrThrow = (k: string): string => {
 	const v = env[k]
-	if (!v)
+	if (!v || !v.trim())
 		throw new Error(`missing envar ${k}`)
+	return v
+}
+
+const envMinBytesOrThrow = (k: string, minBytes: number): string => {
+	const v = envOrThrow(k)
+	if (Buffer.byteLength(v, 'utf8') < minBytes)
+		throw new Error(`${k} must be at least ${minBytes} bytes`)
 	return v
 }
 
@@ -24,7 +31,7 @@ export const config = {
 	dbUrl: envOrThrow('DB_URL'),
 	isDev: env['PLATFORM'] === 'dev',
 	port: Number.parseInt(env['PORT'] ?? '8080'),
-	jwtSecret: envOrThrow('JWT_SECRET'),
+	jwtSecret: envMinBytesOrThrow('JWT_SECRET', 32),
 	jwtIssuer: envOrThrow('JWT_ISSUER'),
 	jwtExpireSecs: Number.parseInt(env['JWT_EXPIRE_SECS'] ?? '3600'),
 	jwtRefreshExpireSecs: Number.parseInt(env['JWT_REFRESH_EXPIRE_SECS'] ?? '5184000'),

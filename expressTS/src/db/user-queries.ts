@@ -61,3 +61,10 @@ export const deleteUsers = async () => {
 	await db.delete(users)
 }
 
+export const userExists = async (id: string): Promise<boolean> => {
+	const rows = await db.select({ id: users.id }).from(users)
+		.where(eq(users.id, id))
+		.limit(1)
+	return rows.length === 1
+}
+
