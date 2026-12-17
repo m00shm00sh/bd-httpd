@@ -26,6 +26,13 @@ class Config(BaseSettings):
             raise ValueError("JWT_ISSUER must not be blank")
         return v
 
+    @field_validator("polka_key")
+    @classmethod
+    def validate_polka_key(cls, v: str) -> str:
+        if not v:
+            raise ValueError("POLKA_KEY must not be empty")
+        return v
+
     model_config = SettingsConfigDict(env_file=".env")
 
 @lru_cache
