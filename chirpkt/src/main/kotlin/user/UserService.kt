@@ -71,13 +71,12 @@ internal class UserService(private val db: Database) {
 
     suspend fun updateUser(newDetails: UserEntry, userId: UUID): UserResponse? =
         db.op {
-            // For SQLite, need to do update then select for the post-insert trigger to replace values correctly
+            // SQLite trigger updates updated_at, so select afterwards to retrieve trigger-generated values
             val (q1, q2) =
             withDsl {
                 val q1 = update(USERS)
                     .set(USERS.EMAIL, newDetails.email)
                     .set(USERS.PASS, newDetails.password.value)
-                    .set(USERS.UPDATED_AT, null as java.time.LocalDateTime?) // to be filled by trigger
                     .where(USERS.ID.eq(userId))
                 val q2 = select(USERS.CREATED_AT, USERS.UPDATED_AT, USERS.IS_CHIRPY_RED)
                         .from(USERS)
