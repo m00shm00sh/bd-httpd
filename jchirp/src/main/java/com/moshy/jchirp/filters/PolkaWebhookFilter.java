@@ -16,6 +16,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Collections;
 
 @Component
@@ -36,7 +38,11 @@ public class PolkaWebhookFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
             return;
         }
-        if (key.equals(polka.getPolkaKey())) {
+        final var expected = polka.getPolkaKey();
+        if (expected != null && MessageDigest.isEqual(
+                key.getBytes(StandardCharsets.UTF_8),
+                expected.getBytes(StandardCharsets.UTF_8)
+            )) {
             if (SecurityContextHolder.getContext().getAuthentication() == null) {
                 var details = new WebhookInfoDetails(key);
                 var authToken = new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities());
