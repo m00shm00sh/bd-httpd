@@ -17,6 +17,8 @@ def _auth_header(scheme: str):
         buf = [toks[1] for h in authorization
                if (toks := h.split(None, maxsplit=1))
                and len(toks) == 2 and toks[0] == scheme]
+        if not buf:
+            raise HTTPException(status_code=401)
         return buf[0]
     return do_get
 
@@ -41,13 +43,19 @@ def _jwt_create_token(c: config_dep) -> TokenCreator:
 async def _jwt_get_user(bearer: auth_bearer_dep, c: config_dep, db_conn: db_dep) -> UUID:
     _401 = HTTPException(status_code=401)
     try:
-        payload = jwt.decode(bearer, c.jwt_secret, algorithms=[_JWT_ALG])
+        payload = jwt.decode(
+            bearer,
+            c.jwt_secret,
+            algorithms=[_JWT_ALG],
+            issuer=c.jwt_issuer,
+            options={"require": ["exp", "iss", "sub"]},
+        )
         username = payload.get("sub")
-        if username is None:
+        if not isinstance(username, str):
             raise _401
-    except (InvalidTokenError, ValueError) as ex:
+        uuid = UUID(username)
+    except (InvalidTokenError, ValueError, TypeError) as ex:
         raise _401 from ex
-    uuid = UUID(username)
     if not await does_user_exist(db_conn, uuid):
         raise _401
     return uuid
