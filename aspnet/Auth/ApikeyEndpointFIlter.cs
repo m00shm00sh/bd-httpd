@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+
 using aspnet.Util;
 
 namespace aspnet.Auth;
@@ -5,7 +8,12 @@ namespace aspnet.Auth;
 internal class ApikeyEndpointFilter(IConfiguration configuration, string envName, string cfgName)
     : IEndpointFilter
 {
-    private readonly string _filterApiKey = configuration.GetFromEnvironmentOrConfig(envName, cfgName);
+    private readonly string _filterApiKey = _requireApiKey(configuration.GetFromEnvironmentOrConfig(envName, cfgName));
+
+    private static string _requireApiKey(string key)
+        => string.IsNullOrWhiteSpace(key)
+            ? throw new InvalidOperationException("API key must not be blank")
+            : key;
 
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
@@ -22,7 +30,8 @@ internal class ApikeyEndpointFilter(IConfiguration configuration, string envName
             break;
         }
         
-        if (apiKey != _filterApiKey)
+        if (apiKey is null || !CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(apiKey), Encoding.UTF8.GetBytes(_filterApiKey)))
             return Results.Unauthorized();
         
         return await next(context);
