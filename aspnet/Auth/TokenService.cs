@@ -13,12 +13,16 @@ internal class TokenService
     private readonly SymmetricSecurityKey _key;
 
     private static (string, SymmetricSecurityKey) _fetchFromConfig(IConfiguration configuration)
-        => (
-            configuration.GetFromEnvironmentOrConfig("JWT_ISSUER", "Jwt:Issuer"),
-            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(
-                configuration.GetFromEnvironmentOrConfig("JWT_SECRET", "Jwt:Secret")
-            ))
-        );
+    {
+        var issuer = configuration.GetFromEnvironmentOrConfig("JWT_ISSUER", "Jwt:Issuer");
+        if (string.IsNullOrWhiteSpace(issuer))
+            throw new InvalidOperationException("JWT issuer must not be blank");
+        var secret = configuration.GetFromEnvironmentOrConfig("JWT_SECRET", "Jwt:Secret");
+        var secretBytes = Encoding.UTF8.GetBytes(secret);
+        if (secretBytes.Length < 32)
+            throw new InvalidOperationException("JWT secret must be at least 32 bytes");
+        return (issuer, new SymmetricSecurityKey(secretBytes));
+    }
 
     public static TokenValidationParameters MakeJwtValidationParameters(IConfiguration configuration)
     { 
@@ -29,6 +33,9 @@ internal class TokenService
             ValidateAudience = false,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
+            RequireExpirationTime = true,
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            ClockSkew = TimeSpan.Zero,
             ValidIssuer = issuer,
             IssuerSigningKey = key,
             NameClaimType = "name",
@@ -66,8 +73,8 @@ internal static class ExtractorExtensions
     public static Guid? GetSubjectId(this ClaimsPrincipal principal)
     {
         var sub = principal.FindFirst("sub");
-        if (sub is null)
+        if (sub is null || !Guid.TryParse(sub.Value, out var id))
             return null;
-        return Guid.Parse(sub.Value);
+        return id;
     }
 }
