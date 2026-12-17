@@ -13,3 +13,6 @@ UPDATE Users SET is_chirpy_red = TRUE WHERE id = ? RETURNING *;
 -- name: DeleteUsers :exec
 DELETE FROM Users;
 
+
+-- name: UserExists :one
+SELECT EXISTS(SELECT 1 FROM Users WHERE id = ?);
