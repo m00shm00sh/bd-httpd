@@ -1,18 +1,17 @@
 -- name: CreateUser :one
-INSERT INTO Users (id, pass, email) VALUES (?, ?, ?) RETURNING *;
+INSERT INTO users (id, pass, email) VALUES (?, ?, ?) RETURNING *;
 
 -- name: GetUserByEmail :one
-SELECT * FROM Users WHERE email = ?;
+SELECT * FROM users WHERE email = ?;
 
 -- name: UpdateUser :one
-UPDATE Users SET email = ?, pass = ?, updated_at = NULL WHERE id = ? RETURNING *;
+UPDATE users SET email = ?, pass = ? WHERE id = ? RETURNING *;
 
 -- name: UpgradeUser :one
-UPDATE Users SET is_chirpy_red = TRUE WHERE id = ? RETURNING *;
+UPDATE users SET is_chirpy_red = TRUE WHERE id = ? RETURNING *;
 
 -- name: DeleteUsers :exec
-DELETE FROM Users;
-
+DELETE FROM users;
 
 -- name: UserExists :one
-SELECT EXISTS(SELECT 1 FROM Users WHERE id = ?);
+SELECT EXISTS(SELECT 1 FROM users WHERE id = ?);

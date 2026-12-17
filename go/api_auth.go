@@ -37,14 +37,10 @@ type userResponse struct {
 }
 
 func dbUserToUserResponse(row *database.User) userResponse {
-	updated := time.Time{}
-	if row.UpdatedAt.Valid {
-		updated = row.UpdatedAt.Time
-	}
 	return userResponse{
 		row.ID.(string),
 		row.CreatedAt,
-		updated,
+		row.UpdatedAt,
 		row.Email,
 		row.IsChirpyRed,
 	}

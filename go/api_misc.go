@@ -25,7 +25,11 @@ func (ac *apiConf) doMetrics(w http.ResponseWriter, _ *http.Request) {
 	hits := ac.hits.Load()
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(200)
-	msg := fmt.Sprintf("<html><body><h1>Welcome, Chirpy Admin</h1><p>Chirpy has been visited %d times!</p></body></html>", hits)
+	msg := fmt.Sprintf(
+		"<html><body><h1>Welcome, Chirpy Admin</h1>"+
+			"<p>Chirpy has been visited %d times!</p></body></html>",
+		hits,
+	)
 	w.Write([]byte(msg))
 }
 
@@ -37,11 +41,6 @@ func (ac *apiConf) doResetDb(w http.ResponseWriter, r *http.Request) {
 	ac.hits.Store(0)
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	err := ac.db.DeleteUsers(r.Context())
-	if err != nil {
-		dataError(fmt.Sprintf("DB: %s", err.Error()), w, 500)
-		return
-	}
-	err = ac.db.DeleteChirps(r.Context())
 	if err != nil {
 		dataError(fmt.Sprintf("DB: %s", err.Error()), w, 500)
 		return
