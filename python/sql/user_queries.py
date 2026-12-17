@@ -37,7 +37,7 @@ async def does_user_exist(c: AsyncConnection, id: UUID) -> bool:
 # pylint: disable=redefined-builtin
 async def update_user(c: AsyncConnection, id: UUID, u: UserEntry) -> UserResponse | None:
     q1 = (update(Users)
-          .values({"email": u.email, "pass": u.password, "updated_at": None})
+          .values({"email": u.email, "pass": u.password})
           .where(Users.c.id == id))
     q2 = (select(Users.c['created_at', 'updated_at', 'is_chirpy_red'])
           .where(Users.c.id == id))
@@ -51,7 +51,7 @@ async def update_user(c: AsyncConnection, id: UUID, u: UserEntry) -> UserRespons
 # pylint: disable=redefined-builtin
 async def upgrade_user_to_red(c: AsyncConnection, id: UUID) -> bool:
     q = (update(Users)
-         .values(is_chirpy_red = True, updated_at = None)
+         .values(is_chirpy_red=True)
          .where(Users.c.id == id))
     return (await c.execute(q)).rowcount > 0
 
