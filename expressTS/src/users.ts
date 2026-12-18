@@ -44,7 +44,8 @@ export const handleUpdateUser = async (req: Request, res: Response): Promise<voi
 	const u = UserRequestSchema.parse(req.body)
 	const ur = await toStorage(u)
 	await updateUser(ur, id)
-	res.json(u)
+	const {password, ...uRes} = u
+	res.json(uRes)
 }
 
 export const doDeleteUsers = async (_0: Request, res: Response): Promise<void> => {
