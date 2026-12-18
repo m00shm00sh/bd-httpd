@@ -24,3 +24,37 @@ and schema definitions, with no shared cross-project schema or test harness.
   `is_chirpy_red`, non-null cascading foreign keys, `varchar(64)` refresh
   tokens, and per-row `AFTER UPDATE` triggers for `updated_at`. SQLite
   connections must enable foreign-key enforcement.
+
+## Rate limiting
+
+All subprojects apply an in-memory, per-client-IP rate limit to `/api/*`
+requests, but they intentionally split between token bucket and fixed window
+algorithms based on ecosystem support:
+
+- **Token bucket** (`aspnet`, `chirpkt`, `go`, `jchirp`): uses the standard
+  ecosystem module available for each runtime:
+  - ASP.NET: built-in `Microsoft.AspNetCore.RateLimiting` /
+    `PartitionedRateLimiter.GetTokenBucketLimiter`.
+  - Ktor: official `ktor-server-rate-limit` plugin.
+  - Go: `golang.org/x/time/rate`.
+  - Spring Boot: Bucket4j.
+- **Fixed window** (`expressTS`, `python`): kept on fixed window where the
+  established modules are fixed-window oriented:
+  - Express: `express-rate-limit`.
+  - FastAPI: `limits` (`MemoryStorage` + `FixedWindowRateLimiter`).
+
+This bifurcation exists for ecosystem reasons: token-bucket support is
+first-party or well established in ASP.NET, Ktor, Go, and Java, whereas the
+canonical Express and FastAPI/Python rate-limiting libraries are fixed-window
+focused and have no equally standard token-bucket middleware.
+
+Shared behavior:
+
+- Defaults are 100 requests per 60-second window per client IP. Override with
+  `RATE_LIMIT_MAX_REQUESTS` and `RATE_LIMIT_WINDOW_SECS`. For token-bucket
+  implementations, `RATE_LIMIT_MAX_REQUESTS` is the bucket capacity/burst and
+  that many tokens refill over `RATE_LIMIT_WINDOW_SECS`.
+- Requests over the limit receive `429 Too Many Requests` with a
+  `Retry-After` header and a plain-text `Too many requests` body.
+- `POST /admin/reset` in development clears rate-limit state along with the
+  rest of the application state.
