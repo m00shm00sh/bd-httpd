@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Response
 from starlette.responses import HTMLResponse
 
 import hitcount
+from rate_limit import reset_rate_limit
 from deps import config_dep, db_dep
 from sql.user_queries import delete_all_users
 
@@ -25,4 +26,5 @@ async def do_reset(c: config_dep, db: db_dep):
         raise HTTPException(403, 'not in dev mode')
     await delete_all_users(db)
     hitcount.reset_hit_count()
+    reset_rate_limit()
     return Response("", media_type="text/plain")

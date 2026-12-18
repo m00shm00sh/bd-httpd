@@ -17,6 +17,7 @@ atomics = "*"
 pydantic-settings = "*"
 fastapi = {extras = ["standard"], version = "*"}
 aiosqlite = "*"
+limits = "*"
 pylint = "*"
 
 [dev-packages]

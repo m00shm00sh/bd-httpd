@@ -8,8 +8,10 @@ import routes.chirp
 import routes.polka
 
 from hitcount import HitcountStaticFiles
+from rate_limit import rate_limit_middleware
 
 app = FastAPI()
+app.middleware("http")(rate_limit_middleware)
 
 app.mount("/app/", HitcountStaticFiles(directory="../static"))
 
