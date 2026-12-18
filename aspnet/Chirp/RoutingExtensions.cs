@@ -31,8 +31,11 @@ internal static class RoutingExtensions
     }
 
     public static Task<Results<Created<Response>, BadRequest<string>, UnauthorizedHttpResult>>
-    CreateChirp(Request req, ClaimsPrincipal user, BdChirpyContext repo, CancellationToken ct)
+    CreateChirp(Request? req, ClaimsPrincipal user, BdChirpyContext repo, CancellationToken ct)
     {
+        if (req?.Body is null)
+            return Task.FromResult<Results<Created<Response>, BadRequest<string>, UnauthorizedHttpResult>>(
+                TypedResults.BadRequest("invalid request"));
         var userId = user.GetSubjectId() ?? throw new InvalidOperationException("userId is null");
         return DoCreateChirp(req, userId, repo, ct);
     }
@@ -47,21 +50,24 @@ internal static class RoutingExtensions
             var response = await repo.CreateChirp(cleanChirp, userId, ct);
             return TypedResults.Created((Uri?)null, response);
         }
-        catch (ArgumentOutOfRangeException e)
+        catch (ArgumentOutOfRangeException)
         {
-            return TypedResults.BadRequest(e.Message);
+            return TypedResults.BadRequest("chirp is too long");
         }
     }
 
-    public static Task<List<Response>> GetAllChirps(BdChirpyContext repo, CancellationToken ct,
-        [FromQuery(Name = "author_id")] Guid? authorId = null, string sort = "asc")
-        => DoGetAllChirps(repo, authorId, sort, ct);
+    public static Task<Results<Ok<List<Response>>, BadRequest<string>>> GetAllChirps(
+        BdChirpyContext repo, CancellationToken ct,
+        [FromQuery(Name = "author_id")] Guid? authorId = null, string? sort = null)
+        => DoGetAllChirps(repo, authorId, sort ?? "asc", ct);
         
-    public static async Task<List<Response>> DoGetAllChirps(BdChirpyContext repo, Guid? authorId, string sort,
-        CancellationToken ct)
+    public static async Task<Results<Ok<List<Response>>, BadRequest<string>>> DoGetAllChirps(
+        BdChirpyContext repo, Guid? authorId, string sort, CancellationToken ct)
     {
+        if (sort is not ("asc" or "desc"))
+            return TypedResults.BadRequest("invalid sort");
         var reverseDirection = sort == "desc";
-        return await repo.GetAllChirps(authorId, ct, reverseDirection);
+        return TypedResults.Ok(await repo.GetAllChirps(authorId, ct, reverseDirection));
     }
 
     // no parameter or service bindings here so no need to split the function

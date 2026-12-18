@@ -36,7 +36,7 @@ internal static class Routing
         
             app.MapGet("/admin/metrics",
                 () => 
-                    Results.Extensions.RazorSlice<Metrics, object>(Hitcount.HitCount)
+                    Results.RazorSlice<Metrics, object>(Hitcount.HitCount)
                 )
                 .WithName("Metrics");
         

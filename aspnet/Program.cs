@@ -110,6 +110,34 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+app.Use(async (context, next) =>
+{
+    var requestId = Guid.NewGuid().ToString();
+    context.TraceIdentifier = requestId;
+    context.Response.Headers["X-Request-ID"] = requestId;
+    try
+    {
+        await next();
+    }
+    catch (Exception ex)
+    {
+        var logger = context.RequestServices.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("UnhandledException");
+        logger.LogError(
+            ex,
+            "Unhandled request error request_id={RequestId} method={Method} path={Path}",
+            requestId,
+            context.Request.Method,
+            context.Request.Path);
+        if (!context.Response.HasStarted)
+        {
+            context.Response.Clear();
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            context.Response.ContentType = "application/json; charset=utf-8";
+            await context.Response.WriteAsync("{\"error\":\"internal server error\"}");
+        }
+    }
+});
 app.UseRateLimiter();
 app.UseAuthentication();
 
