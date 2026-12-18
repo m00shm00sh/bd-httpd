@@ -21,6 +21,7 @@ internal fun Application.configureRouting(isDev: Boolean) {
     val refreshService: RefreshService by dependencies
     val jwtService: JwtService by dependencies
     val chirpService: ChirpService by dependencies
+    val rateLimitGeneration: RateLimitGeneration by dependencies
 
     install(StatusPages) {
         exception<Throwable> { call, cause ->
@@ -38,18 +39,23 @@ internal fun Application.configureRouting(isDev: Boolean) {
         exception<IllegalArgumentException> { call, cause ->
             call.respondText("400: $cause", status = HttpStatusCode.BadRequest)
         }
+        status(HttpStatusCode.TooManyRequests) { call, status ->
+            call.respondText("Too many requests", status = status)
+        }
     }
     install(Resources)
 
     routing {
-        route("api") {
-            userRoutes(userService, refreshService, jwtService)
-            chirpRoutes(jwtService, chirpService)
-            refreshRoutes(refreshService, jwtService)
-            polkaWebhook(userService)
-            miscApiRoutes()
+        rateLimitedApi {
+            route("api") {
+                userRoutes(userService, refreshService, jwtService)
+                chirpRoutes(jwtService, chirpService)
+                refreshRoutes(refreshService, jwtService)
+                polkaWebhook(userService)
+                miscApiRoutes()
+            }
         }
-        miscRoutes(isDev, userService)
+        miscRoutes(isDev, userService, rateLimitGeneration)
     }
 }
 

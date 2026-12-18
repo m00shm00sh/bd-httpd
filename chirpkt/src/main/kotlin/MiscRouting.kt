@@ -27,7 +27,7 @@ internal fun Route.miscApiRoutes() {
 
 private val hitCount = AtomicLong()
 
-internal fun Route.miscRoutes(isDev: Boolean, userService: UserService) {
+internal fun Route.miscRoutes(isDev: Boolean, userService: UserService, rateLimitGeneration: RateLimitGeneration) {
 
     get<Admin.Metrics> {
         call.respondHtml {
@@ -46,6 +46,7 @@ internal fun Route.miscRoutes(isDev: Boolean, userService: UserService) {
             throw UnsupportedOperationException()
         userService.deleteAllUsers()
         hitCount.set(0)
+        rateLimitGeneration.reset()
         ""
     }
 

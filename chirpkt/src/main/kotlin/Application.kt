@@ -20,14 +20,17 @@ fun Application.module() {
 }
 
 internal fun Application.doModule(db: Database, config: AppConfig.App) {
+    val rateLimitGeneration = RateLimitGeneration()
     install(DI)
     dependencies {
         provide<Database> { db }
+        provide<RateLimitGeneration> { rateLimitGeneration }
         provide { UserService(resolve()) }
         provide { RefreshService(resolve()) }
         provide { JwtService(config.jwt) }
         provide { ChirpService(resolve()) }
     }
+    configureRateLimiting(rateLimitGeneration, config.rateLimit)
     configureSerialization()
     configureSecurity(config.polka)
     configureRouting(config.platform == "dev")
