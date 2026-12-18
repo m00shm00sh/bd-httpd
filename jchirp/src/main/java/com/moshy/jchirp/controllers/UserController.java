@@ -1,6 +1,7 @@
 package com.moshy.jchirp.controllers;
 
 import com.moshy.jchirp.entities.*;
+import com.moshy.jchirp.exceptions.AuthenticationException;
 import com.moshy.jchirp.filters.GetAuthentication;
 import com.moshy.jchirp.repositories.RefreshRepository;
 import com.moshy.jchirp.requests.UserRequest;
@@ -14,6 +15,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -45,17 +47,18 @@ class UserController {
         u = service.addUser(u);
         // force a round trip to get created-at time
         u = service.findUserById(u.getId());
-        var response = new UserResponse();
-        response.setId(u.getId());
-        response.setCreatedAt(u.getCreatedAt().atOffset(ZoneOffset.UTC));
-        response.setUpdatedAt(u.getUpdatedAt().atOffset(ZoneOffset.UTC));
-        response.setEmail(u.getEmail());
-        response.setIsChirpyRed(u.isChirpyRed());
-        return response;
+        return new UserResponse(u);
     }
 
     UserWithRefreshToken loginUser(UserRequest login) {
-        var u = service.findUserByEmail(login.email());
+        final User u;
+        try {
+            u = service.findUserByEmail(login.email());
+        } catch (UsernameNotFoundException ex) {
+            throw new AuthenticationException();
+        }
+        if (!service.passwordMatches(u, login.password()))
+            throw new AuthenticationException();
         var refreshToken = getRandomHexString(32*2);
         var refresh = new Refresh();
         refresh.setToken(refreshToken);
@@ -79,13 +82,7 @@ class UserController {
         u.setEmail(newDetails.email());
         u.setPassword(newDetails.password());
         service.addUser(u);
-        var response = new UserResponse();
-        response.setId(u.getId());
-        response.setCreatedAt(u.getCreatedAt().atOffset(ZoneOffset.UTC));
-        response.setUpdatedAt(u.getUpdatedAt().atOffset(ZoneOffset.UTC));
-        response.setEmail(u.getEmail());
-        response.setIsChirpyRed(u.isChirpyRed());
-        return response;
+        return new UserResponse(u);
     }
 
     private static String getRandomHexString(int n) {
