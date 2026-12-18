@@ -1,6 +1,7 @@
 package com.moshy.jchirp.controllers;
 
 import com.moshy.jchirp.ApiConfig;
+import com.moshy.jchirp.ratelimit.TokenBucketRateLimiter;
 import com.moshy.jchirp.repositories.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,13 +17,15 @@ import static org.springframework.web.servlet.function.RouterFunctions.route;
 class AdminController {
 
     private final UserRepository userRepo;
+    private final TokenBucketRateLimiter rateLimiter;
 
     @Value("#{T(Boolean).parseBoolean('${isDev}')}")
     private boolean isDev;
 
     @Autowired
-    public AdminController(UserRepository repo) {
+    public AdminController(UserRepository repo, TokenBucketRateLimiter rateLimiter) {
         userRepo = repo;
+        this.rateLimiter = rateLimiter;
     }
 
     void reset() {
@@ -31,6 +34,7 @@ class AdminController {
         }
         ApiConfig.fileserverHits.set(0);
         userRepo.deleteAll();
+        rateLimiter.reset();
     }
 }
 

@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"sync/atomic"
+	"time"
 )
 
 func main() {
@@ -40,6 +41,9 @@ func main() {
 	}
 	dbQueries := database.New(dbConn)
 
+	rateLimitMax := envPositiveInt("RATE_LIMIT_MAX_REQUESTS", defaultRateLimitMaxRequests)
+	rateLimitWindowSecs := envPositiveInt("RATE_LIMIT_WINDOW_SECS", defaultRateLimitWindowSecs)
+
 	ac := apiConf{
 		hits:            atomic.Int32{},
 		db:              dbQueries,
@@ -49,6 +53,10 @@ func main() {
 		jwtIssuer:       jwtIssuer,
 		jwtSecret:       jwtSecret,
 		passwordEncoder: bcryptEncoder{},
+		rateLimiter: newTokenBucketRateLimiter(
+			rateLimitMax,
+			time.Duration(rateLimitWindowSecs)*time.Second,
+		),
 	}
 
 	mux := ac.configureRoutes()

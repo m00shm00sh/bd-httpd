@@ -22,11 +22,22 @@ internal object AppConfig {
         val timeout: Duration = 1.toDuration(DurationUnit.HOURS)
     )
 
+    data class RateLimit(
+        val maxRequests: Int = 100,
+        val windowSecs: Long = 60
+    ) {
+        init {
+            require(maxRequests > 0) { "Rate limit max requests must be positive" }
+            require(windowSecs > 0) { "Rate limit window must be positive" }
+        }
+    }
+
     data class App(
         val db: HikariDataSource,
         val jwt: Jwt,
         val polka: Polka,
-        val platform: String
+        val platform: String,
+        val rateLimit: RateLimit = RateLimit()
     )
 
     fun config(with: Map<String, Any>) =

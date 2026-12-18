@@ -5,12 +5,14 @@ import { handleError } from './errors'
 import { incHitcount, getHitcount, resetHitcount } from './hitcount'
 import { requireJwt } from './auth' 
 import { logAfter } from './log'
+import { apiRateLimit, resetRateLimit } from './rate-limit'
 import { handleCreateChirp, handleGetChirps, handleGetChirpById, handleDeleteChirp } from './chirps'
 import { handleCreateUser, handleLoginUser, handleUpdateUser, doDeleteUsers } from './users'
 import { handleRefresh, handleRevoke } from './refreshes'
 import { requireApikey, handlePolkaWebhook } from './polka'
 
 export const route = (app: Application) => {
+	app.use('/api', apiRateLimit)
 	app.get('/api/healthz', (req: Request, res: Response): void => {
 		res.set({'Content-type': 'text/plain; charset=utf-8'})
 		res.send('OK')
@@ -30,6 +32,7 @@ export const route = (app: Application) => {
 	app.post('/admin/reset', async (req: Request, res: Response): Promise<void> => { 
 		await doDeleteUsers(req, res)
 		resetHitcount()
+		await resetRateLimit()
 		res.end()
 	})
 	app.use('/app', incHitcount, express.static('../static'))

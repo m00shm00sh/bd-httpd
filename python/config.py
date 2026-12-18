@@ -11,6 +11,8 @@ class Config(BaseSettings):
     polka_key: str
     jwt_exp: timedelta = timedelta(hours=1)
     refresh_exp: timedelta = timedelta(days=60)
+    rate_limit_max_requests: int = 100
+    rate_limit_window_secs: int = 60
 
     @field_validator("jwt_secret")
     @classmethod
@@ -31,6 +33,13 @@ class Config(BaseSettings):
     def validate_polka_key(cls, v: str) -> str:
         if not v:
             raise ValueError("POLKA_KEY must not be empty")
+        return v
+
+    @field_validator("rate_limit_max_requests", "rate_limit_window_secs")
+    @classmethod
+    def validate_positive(cls, v: int) -> int:
+        if v <= 0:
+            raise ValueError("rate limit values must be positive")
         return v
 
     model_config = SettingsConfigDict(env_file=".env")

@@ -2,11 +2,15 @@ package main
 
 import (
 	"net/http"
+	"strings"
 )
 
 func (ac *apiConf) configureRoutes() *http.ServeMux {
 	sm := http.NewServeMux()
 	handle := func(pat string, h http.Handler) {
+		if strings.Contains(pat, "/api/") {
+			h = ac.rateLimit(h)
+		}
 		sm.Handle(pat, ac.withLog(h))
 	}
 	handle("/app/", ac.serveStatic())
@@ -25,4 +29,3 @@ func (ac *apiConf) configureRoutes() *http.ServeMux {
 	handle("POST /admin/reset", ac.resetDb())
 	return sm
 }
-
