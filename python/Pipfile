@@ -4,24 +4,22 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-sqlacodegen = "*"
-setuptools = "*"
-uvicorn = "*"
-pyjwt = "*"
-passlib = {extras = ["bcrypt"], version = "*"}
-alembic = "*"
-sqlalchemy = {extras = ["asyncio"], version = "*"}
-uuid-utils = "*"
-python-dotenv = "*"
-atomics = "*"
-pydantic-settings = "*"
-fastapi = {extras = ["standard"], version = "*"}
-aiosqlite = "*"
-limits = "*"
-pylint = "*"
+uvicorn = "==0.58.0"
+pyjwt = "==2.15.1"
+passlib = {extras = ["bcrypt"], version = "==1.9.6"}
+bcrypt = "==5.1.0"
+alembic = "==1.20.1"
+sqlalchemy = {extras = ["asyncio"], version = "==2.1.10"}
+uuid-utils = "==1.3.0"
+python-dotenv = "==1.2.4"
+pydantic-settings = "==2.16.4"
+fastapi = {extras = ["standard"], version = "==0.168.3"}
+aiosqlite = "==0.22.1"
 
 [dev-packages]
+pylint = "==4.2.0"
+sqlacodegen = "==5.0.0"
 
 [requires]
-python_version = "3.13"
-python_full_version = "3.13.4"
+python_version = "3.14"
+python_full_version = "3.14.11"

@@ -3,10 +3,10 @@ from datetime import datetime
 from typing import Self
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class ChirpRequest(BaseModel):
-    body: str
+    body: str = Field(max_length=140)
 
 _profane = frozenset(["kerfuffle", "sharbert", "fornax"])
 def _clean_text(s: str) -> str:
