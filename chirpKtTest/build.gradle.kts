@@ -17,8 +17,8 @@ repositories {
 }
 
 dependencies {
-    implementation("com.fasterxml.uuid:java-uuid-generator:5.1.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.6.2")
+    implementation("com.fasterxml.uuid:java-uuid-generator:5.2.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.9.0-0.6.x-compat")
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.logback.classic)
     testImplementation(libs.bundles.ktor.client)
