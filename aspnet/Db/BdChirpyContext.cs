@@ -2,13 +2,8 @@
 
 namespace aspnet.Db;
 
-public partial class BdChirpyContext : DbContext
+public partial class BdChirpyContext(DbContextOptions<BdChirpyContext> options) : DbContext(options)
 {
-    public BdChirpyContext(DbContextOptions<BdChirpyContext> options)
-        : base(options)
-    {
-    }
-
     public virtual DbSet<Chirp> Chirps { get; set; }
 
     public virtual DbSet<RefreshToken> RefreshTokens { get; set; }
