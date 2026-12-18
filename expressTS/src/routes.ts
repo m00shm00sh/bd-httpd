@@ -1,5 +1,5 @@
-import { Application, Request, Response, json } from 'express'
-import * as express from 'express'
+import express, { Application, NextFunction, Request, Response, json } from 'express'
+import { randomUUID } from 'node:crypto'
 import { config } from './config'
 import { handleError } from './errors'
 import { incHitcount, getHitcount, resetHitcount } from './hitcount'
@@ -12,6 +12,12 @@ import { handleRefresh, handleRevoke } from './refreshes'
 import { requireApikey, handlePolkaWebhook } from './polka'
 
 export const route = (app: Application) => {
+	app.use((req: Request, res: Response, next: NextFunction): void => {
+		const requestId = randomUUID()
+		res.locals.requestId = requestId
+		res.setHeader('X-Request-ID', requestId)
+		next()
+	})
 	app.use('/api', apiRateLimit)
 	app.get('/api/healthz', (req: Request, res: Response): void => {
 		res.set({'Content-type': 'text/plain; charset=utf-8'})
@@ -37,7 +43,7 @@ export const route = (app: Application) => {
 	})
 	app.use('/app', incHitcount, express.static('../static'))
 	app.use(logAfter)
-	app.use(json())
+	app.use(json({ limit: '100kb' }))
 	app.post('/api/chirps', requireJwt, handleCreateChirp)
 	app.get('/api/chirps', handleGetChirps)
 	app.get('/api/chirps/:id', handleGetChirpById)
