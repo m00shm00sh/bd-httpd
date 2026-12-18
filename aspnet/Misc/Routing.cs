@@ -1,6 +1,7 @@
 using Microsoft.Extensions.FileProviders;
 
 using aspnet.Db;
+using aspnet.RateLimiting;
 using aspnet.RazorSlices;
 using aspnet.User;
 
@@ -42,10 +43,11 @@ internal static class Routing
             if (app.Environment.IsDevelopment())
             {
                 app.MapPost("/admin/reset",
-                    async (BdChirpyContext db, CancellationToken ct) =>
+                    async (BdChirpyContext db, RateLimitGeneration rateLimitGeneration, CancellationToken ct) =>
                     {
                         await db.DeleteAllUsers(ct);
                         Hitcount.ResetHitCount();
+                        rateLimitGeneration.Reset();
                         return TypedResults.Ok();
                     })
                     .WithName("ResetDb");
