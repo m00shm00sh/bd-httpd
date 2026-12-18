@@ -3,6 +3,7 @@ package chirp
 import Database
 import db.generated.tables.references.CHIRPS
 import forEachLazy
+import Validators
 import toKotlinInstant
 import uuidGenerator
 import java.util.UUID
@@ -10,8 +11,7 @@ import java.util.UUID
 
 internal class ChirpService(private val db: Database) {
     suspend fun createChirp(request: ChirpRequest, userId: UUID): ChirpResponse {
-        if (request.body.length > 140)
-            throw IllegalArgumentException("Chirp is too long")
+        Validators.validateChirpBody(request.body)
         val cleanBody = request.body.splitToSequence(" ").map {
             if (it.lowercase() in profane)
                "****"

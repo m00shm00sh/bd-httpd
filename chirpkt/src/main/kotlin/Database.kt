@@ -88,6 +88,6 @@ private fun inferDialectFromJdbcUrl(hikariConfig: HikariConfig) =
 
 private fun translateJooqException(t: DataAccessException): Throwable {
     if (t is IntegrityConstraintViolationException)
-        return IllegalArgumentException("Database exception: ${t.message}", t.cause)
-    return IllegalStateException("Database exception: ${t.message}", t.cause)
+        return ApiException(io.ktor.http.HttpStatusCode.BadRequest, "email already exists", t)
+    return ApiException(io.ktor.http.HttpStatusCode.InternalServerError, "internal server error", t)
 }
