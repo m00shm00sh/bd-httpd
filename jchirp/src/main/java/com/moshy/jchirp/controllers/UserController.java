@@ -9,6 +9,7 @@ import com.moshy.jchirp.responses.UserResponse;
 import com.moshy.jchirp.responses.UserWithRefreshToken;
 import com.moshy.jchirp.services.JwtService;
 import com.moshy.jchirp.services.UserService;
+import com.moshy.jchirp.util.Validators;
 import lombok.AllArgsConstructor;
 import org.apache.commons.codec.binary.Hex;
 import org.springframework.context.annotation.Bean;
@@ -41,6 +42,8 @@ class UserController {
     private final JwtService jwt;
 
     UserResponse newUser(UserRequest newUser) {
+        Validators.validateEmail(newUser.email());
+        Validators.validateNewPassword(newUser.password());
         var u = new User();
         u.setEmail(newUser.email());
         u.setPassword(newUser.password());
@@ -51,6 +54,8 @@ class UserController {
     }
 
     UserWithRefreshToken loginUser(UserRequest login) {
+        Validators.validateEmail(login.email());
+        Validators.validateLoginPassword(login.password());
         final User u;
         try {
             u = service.findUserByEmail(login.email());
@@ -78,6 +83,8 @@ class UserController {
 
 
     UserResponse modifyUser(Authentication auth, UserRequest newDetails) {
+        Validators.validateEmail(newDetails.email());
+        Validators.validateNewPassword(newDetails.password());
         var u = service.findUserById(UUID.fromString(auth.getName()));
         u.setEmail(newDetails.email());
         u.setPassword(newDetails.password());
