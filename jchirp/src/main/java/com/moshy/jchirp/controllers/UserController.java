@@ -47,13 +47,7 @@ class UserController {
         u = service.addUser(u);
         // force a round trip to get created-at time
         u = service.findUserById(u.getId());
-        var response = new UserResponse();
-        response.setId(u.getId());
-        response.setCreatedAt(u.getCreatedAt().atOffset(ZoneOffset.UTC));
-        response.setUpdatedAt(u.getUpdatedAt().atOffset(ZoneOffset.UTC));
-        response.setEmail(u.getEmail());
-        response.setIsChirpyRed(u.isChirpyRed());
-        return response;
+        return new UserResponse(u);
     }
 
     UserWithRefreshToken loginUser(UserRequest login) {
@@ -88,13 +82,7 @@ class UserController {
         u.setEmail(newDetails.email());
         u.setPassword(newDetails.password());
         service.addUser(u);
-        var response = new UserResponse();
-        response.setId(u.getId());
-        response.setCreatedAt(u.getCreatedAt().atOffset(ZoneOffset.UTC));
-        response.setUpdatedAt(u.getUpdatedAt().atOffset(ZoneOffset.UTC));
-        response.setEmail(u.getEmail());
-        response.setIsChirpyRed(u.isChirpyRed());
-        return response;
+        return new UserResponse(u);
     }
 
     private static String getRandomHexString(int n) {
