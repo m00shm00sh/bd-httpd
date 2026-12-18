@@ -15,4 +15,5 @@ type apiConf struct {
 	logger    *slog.Logger
 	polka     string
 	passwordEncoder
+	rateLimiter *tokenBucketRateLimiter
 }
