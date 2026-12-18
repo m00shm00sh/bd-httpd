@@ -20,3 +20,7 @@ hibernate:
 # jwt.issuer: insert value here
 isDev: true
 polka.key: f271c81ff7084ee5b99a5091b42d486e
+
+rate-limit:
+  max-requests: 100
+  window-secs: 60
