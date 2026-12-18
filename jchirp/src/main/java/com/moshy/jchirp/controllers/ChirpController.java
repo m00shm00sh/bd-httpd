@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.function.*;
 
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -46,34 +45,20 @@ class ChirpController {
         c.setBody(cleanChirp(req.body()));
         c = chirpRepo.saveAndFlush(c);
         chirpRepo.refresh(c);
-        var resp = new ChirpResponse();
-        resp.setId(c.getId());
-        resp.setBody(c.getBody());
-        resp.setUserId(uid);
-        resp.setCreatedAt(c.getCreatedAt().atOffset(ZoneOffset.UTC));
-        resp.setUpdatedAt(c.getUpdatedAt().atOffset(ZoneOffset.UTC));
-        return resp;
+        return new ChirpResponse(c);
     }
 
     List<ChirpResponse> getAllChirps(@Nullable UUID authorId, @Nullable String sort) {
         var dbRows = (authorId != null)
                 ? chirpRepo.findByUserIdOrderByCreatedAt(authorId)
                 : chirpRepo.findByOrderByCreatedAt();
-        var rows = dbRows.stream().map(c -> {
-            var resp = new ChirpResponse();
-            resp.setId(c.getId());
-            resp.setBody(c.getBody());
-            resp.setUserId(c.getUser().getId());
-            resp.setCreatedAt(c.getCreatedAt().atOffset(ZoneOffset.UTC));
-            resp.setUpdatedAt(c.getUpdatedAt().atOffset(ZoneOffset.UTC));
-            return resp;
-        }).toList();
+        var rows = dbRows.stream().map(ChirpResponse::new).toList();
 
         return "desc".equals(sort) ? rows.reversed() : rows;
     }
 
-    Chirp findChirpById(UUID cid) {
-        return chirpRepo.findById(cid).orElseThrow(NoSuchChirpException::new);
+    ChirpResponse findChirpById(UUID cid) {
+        return new ChirpResponse(chirpRepo.findById(cid).orElseThrow(NoSuchChirpException::new));
     }
 
     @Transactional
@@ -119,11 +104,7 @@ class ChirpRouter {
                 .GET("/api/chirps/{cid}", (req) -> {
                     final var cid = UUID.fromString(req.pathVariable("cid"));
                     final var response = cc.findChirpById(cid);
-                    try {
-                        return ServerResponse.ok().body(response);
-                    } catch (NoSuchChirpException _404) {
-                        return ServerResponse.notFound().build();
-                    }
+                    return ServerResponse.ok().body(response);
                 })
                 .DELETE("/api/chirps/{cid}", (req) -> {
                     final var auth = GetAuthentication.getOrThrow();
