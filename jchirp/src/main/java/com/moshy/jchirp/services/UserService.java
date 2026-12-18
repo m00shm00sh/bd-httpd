@@ -40,6 +40,10 @@ public class UserService implements UserDetailsService {
         var user = findUserById(id);
         return new UserInfoDetails(user);
     }
+    public boolean passwordMatches(User user, String rawPassword) {
+        return rawPassword != null && encoder.matches(rawPassword, user.getPassword());
+    }
+
     public User addUser(User u) {
         u.setPassword(encoder.encode(u.getPassword()));
         u = repository.saveAndFlush(u);

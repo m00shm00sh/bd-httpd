@@ -1,6 +1,7 @@
 package com.moshy.jchirp.controllers;
 
 import com.moshy.jchirp.entities.*;
+import com.moshy.jchirp.exceptions.AuthenticationException;
 import com.moshy.jchirp.filters.GetAuthentication;
 import com.moshy.jchirp.repositories.RefreshRepository;
 import com.moshy.jchirp.requests.UserRequest;
@@ -14,6 +15,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -55,7 +57,14 @@ class UserController {
     }
 
     UserWithRefreshToken loginUser(UserRequest login) {
-        var u = service.findUserByEmail(login.email());
+        final User u;
+        try {
+            u = service.findUserByEmail(login.email());
+        } catch (UsernameNotFoundException ex) {
+            throw new AuthenticationException();
+        }
+        if (!service.passwordMatches(u, login.password()))
+            throw new AuthenticationException();
         var refreshToken = getRandomHexString(32*2);
         var refresh = new Refresh();
         refresh.setToken(refreshToken);
