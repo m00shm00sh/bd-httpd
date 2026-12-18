@@ -1,8 +1,9 @@
 package main
 
 import (
+	"database/sql"
 	"dev.null/m00shm00sh/httpd/internal/database"
-	"fmt"
+	"errors"
 	"github.com/google/uuid"
 	"net/http"
 	"sort"
@@ -10,11 +11,7 @@ import (
 )
 
 func (ac *apiConf) postChirp() http.Handler {
-	return chain(
-		http.HandlerFunc(ac.doPostChirp),
-		authBearer,
-		ac.authJwt,
-	)
+	return ac.withJWT(ac.doPostChirp)
 }
 func (ac *apiConf) getAllChirps() http.Handler {
 	return http.HandlerFunc(ac.doGetAllChirps)
@@ -23,11 +20,7 @@ func (ac *apiConf) getOneChirp() http.Handler {
 	return http.HandlerFunc(ac.doGetOneChirp)
 }
 func (ac *apiConf) deleteChirp() http.Handler {
-	return chain(
-		http.HandlerFunc(ac.doDeleteOneChirp),
-		authBearer,
-		ac.authJwt,
-	)
+	return ac.withJWT(ac.doDeleteOneChirp)
 }
 
 type chirpRequest struct {
@@ -52,60 +45,67 @@ func dbChirpToChirpResponse(row *database.Chirp) chirpResponse {
 	}
 }
 
-func (ac *apiConf) doPostChirp(w http.ResponseWriter, r *http.Request) {
-	_uid := r.Context().Value("Auth-User")
-	if _uid == nil {
-		panic("expected auth middleware to be called in chain")
-	}
-	uid := _uid.(string)
-
+func (ac *apiConf) doPostChirp(w http.ResponseWriter, r *http.Request, uid string) {
 	var req chirpRequest
-	if err := readJson(r, &req); err != nil {
-		dataError(fmt.Sprintf("Decoding json: %s", err.Error()), w, 400)
+	if err := readJson(w, r, &req); err != nil {
+		ac.clientErrorWithCause(w, r, http.StatusBadRequest, "invalid request body", err)
 		return
 	}
-
-	if len(req.Body) > 140 {
-		dataError(fmt.Sprintf("Chirp is too long"), w, 400)
+	if len(req.Body) > maxChirpLength {
+		ac.clientError(w, r, http.StatusBadRequest, "chirp is too long")
 		return
 	}
-
 	chirpID, err := uuid.NewV7()
 	if err != nil {
-		dataError(fmt.Sprintf("UUID: %s", err.Error()), w, 500)
+		ac.serverError(w, r, err)
 		return
 	}
 	cRow, err := ac.db.CreateChirp(r.Context(), database.CreateChirpParams{
-		chirpID,
-		req.Body,
-		uid,
+		ID:     chirpID,
+		Body:   req.Body,
+		UserID: uid,
 	})
 	if err != nil {
-		dataError(fmt.Sprintf("DB: %s", err.Error()), w, 500)
+		ac.serverError(w, r, err)
 		return
 	}
-
-	writeJson(dbChirpToChirpResponse(&cRow), w, 201)
+	_ = writeJson(dbChirpToChirpResponse(&cRow), w, http.StatusCreated)
 }
 
 func (ac *apiConf) doGetAllChirps(w http.ResponseWriter, r *http.Request) {
-	aid := r.URL.Query()["author_id"]
-	sortQ := r.URL.Query()["sort"]
-	if sortQ == nil {
-		sortQ = []string{"asc"}
+	q := r.URL.Query()
+	var authorID string
+	if values, ok := q["author_id"]; ok {
+		if len(values) != 1 {
+			ac.clientError(w, r, http.StatusBadRequest, "invalid author_id")
+			return
+		}
+		if _, err := uuid.Parse(values[0]); err != nil {
+			ac.clientError(w, r, http.StatusBadRequest, "invalid author_id")
+			return
+		}
+		authorID = values[0]
+	}
+	sortDirection := "asc"
+	if values, ok := q["sort"]; ok {
+		if len(values) != 1 || (values[0] != "asc" && values[0] != "desc") {
+			ac.clientError(w, r, http.StatusBadRequest, "invalid sort")
+			return
+		}
+		sortDirection = values[0]
 	}
 	var cRows []database.Chirp
 	var err error
-	if aid != nil {
-		cRows, err = ac.db.GetChirpsForUser(r.Context(), aid[0])
+	if authorID != "" {
+		cRows, err = ac.db.GetChirpsForUser(r.Context(), authorID)
 	} else {
 		cRows, err = ac.db.GetAllChirps(r.Context())
 	}
 	if err != nil {
-		dataError(fmt.Sprintf("DB: %s", err.Error()), w, 404)
+		ac.serverError(w, r, err)
 		return
 	}
-	if len(sortQ) == 1 && sortQ[0] == "desc" {
+	if sortDirection == "desc" {
 		sort.Slice(cRows, func(i, j int) bool { return cRows[i].CreatedAt.After(cRows[j].CreatedAt) })
 	} else {
 		sort.Slice(cRows, func(i, j int) bool { return cRows[i].CreatedAt.Before(cRows[j].CreatedAt) })
@@ -114,39 +114,49 @@ func (ac *apiConf) doGetAllChirps(w http.ResponseWriter, r *http.Request) {
 	for i, cRow := range cRows {
 		toRet[i] = dbChirpToChirpResponse(&cRow)
 	}
-	writeJson(toRet, w, 200)
+	_ = writeJson(toRet, w, http.StatusOK)
 }
 
 func (ac *apiConf) doGetOneChirp(w http.ResponseWriter, r *http.Request) {
 	cid := r.PathValue("cid")
-	cRow, err := ac.db.GetChirp(r.Context(), cid)
-	if err != nil {
-		dataError(fmt.Sprintf("DB: %s", err.Error()), w, 404)
+	if _, err := uuid.Parse(cid); err != nil {
+		ac.clientError(w, r, http.StatusBadRequest, "invalid chirp id")
 		return
 	}
-	writeJson(dbChirpToChirpResponse(&cRow), w, 200)
-}
-
-func (ac *apiConf) doDeleteOneChirp(w http.ResponseWriter, r *http.Request) {
-	_uid := r.Context().Value("Auth-User")
-	if _uid == nil {
-		panic("expected auth middleware to be called in chain")
-	}
-	uid := _uid.(string)
-	cid := r.PathValue("cid")
 	cRow, err := ac.db.GetChirp(r.Context(), cid)
 	if err != nil {
-		w.WriteHeader(404)
+		if errors.Is(err, sql.ErrNoRows) {
+			ac.clientError(w, r, http.StatusNotFound, "chirp not found")
+			return
+		}
+		ac.serverError(w, r, err)
+		return
+	}
+	_ = writeJson(dbChirpToChirpResponse(&cRow), w, http.StatusOK)
+}
+
+func (ac *apiConf) doDeleteOneChirp(w http.ResponseWriter, r *http.Request, uid string) {
+	cid := r.PathValue("cid")
+	if _, err := uuid.Parse(cid); err != nil {
+		ac.clientError(w, r, http.StatusBadRequest, "invalid chirp id")
+		return
+	}
+	cRow, err := ac.db.GetChirp(r.Context(), cid)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			ac.clientError(w, r, http.StatusNotFound, "chirp not found")
+			return
+		}
+		ac.serverError(w, r, err)
 		return
 	}
 	if cRow.UserID.(string) != uid {
-		w.WriteHeader(403)
+		ac.clientError(w, r, http.StatusForbidden, "forbidden")
 		return
 	}
-	err = ac.db.DeleteChirp(r.Context(), cid)
-	if err != nil {
-		dataError(fmt.Sprintf("DB: %s", err.Error()), w, 500)
+	if err := ac.db.DeleteChirp(r.Context(), cid); err != nil {
+		ac.serverError(w, r, err)
 		return
 	}
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }

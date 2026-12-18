@@ -1,9 +1,9 @@
 package main
 
 import (
+	"database/sql"
 	"dev.null/m00shm00sh/httpd/internal/database"
 	"errors"
-	"fmt"
 	"github.com/google/uuid"
 	"github.com/mattn/go-sqlite3"
 	"net/http"
@@ -27,87 +27,93 @@ func (ac *apiConf) registerUser() http.Handler {
 	return http.HandlerFunc(ac.doRegisterUser)
 }
 func (ac *apiConf) modifyUser() http.Handler {
-	return chain(
-		http.HandlerFunc(ac.doModifyUser),
-		authBearer,
-		ac.authJwt,
-	)
+	return ac.withJWT(ac.doModifyUser)
+}
+
+func validateUserRequest(req *userRequest) error {
+	if err := validateEmail(req.Email); err != nil {
+		return err
+	}
+	return validatePassword(req.Password)
 }
 
 func (ac *apiConf) doRegisterUser(w http.ResponseWriter, r *http.Request) {
 	var req userRequest
-	if err := readJson(r, &req); err != nil {
-		dataError(fmt.Sprintf("Decoding json: %s", err.Error()), w, 400)
+	if err := readJson(w, r, &req); err != nil {
+		ac.clientErrorWithCause(w, r, http.StatusBadRequest, "invalid request body", err)
 		return
 	}
-
+	if err := validateUserRequest(&req); err != nil {
+		ac.clientError(w, r, http.StatusBadRequest, err.Error())
+		return
+	}
 	uPass, err := ac.passwordEncoder.Encode(req.Password)
 	if err != nil {
-		dataError(fmt.Sprintf("Hashing: %s", err.Error()), w, 500)
+		ac.serverError(w, r, err)
 		return
 	}
-
 	uid, err := uuid.NewV7()
 	if err != nil {
-		dataError(fmt.Sprintf("UUID: %s", err.Error()), w, 500)
+		ac.serverError(w, r, err)
 		return
 	}
 	uRow, err := ac.db.CreateUser(r.Context(), database.CreateUserParams{
-		uid,
-		uPass,
-		req.Email,
+		ID:    uid,
+		Pass:  uPass,
+		Email: req.Email,
 	})
 	if err != nil {
 		if isUniqueConstraintError(err) {
-			dataError("email already exists", w, 400)
+			ac.clientError(w, r, http.StatusBadRequest, "email already exists")
 			return
 		}
-		dataError(fmt.Sprintf("DB: %s", err.Error()), w, 500)
+		ac.serverError(w, r, err)
 		return
 	}
 	jsonp, err := ac.addNewTokensToResponse(r.Context(), dbUserToUserResponse(&uRow))
 	if err != nil {
-		dataError(err.Error(), w, 500)
+		ac.serverError(w, r, err)
 		return
 	}
-	writeJson(*jsonp, w, 201)
+	_ = writeJson(*jsonp, w, http.StatusCreated)
 }
 
-func (ac *apiConf) doModifyUser(w http.ResponseWriter, r *http.Request) {
-	_uid := r.Context().Value("Auth-User")
-	if _uid == nil {
-		panic("expected auth middleware to be called in chain")
-	}
-	uid := _uid.(string)
-
+func (ac *apiConf) doModifyUser(w http.ResponseWriter, r *http.Request, uid string) {
 	var req userRequest
-	if err := readJson(r, &req); err != nil {
-		dataError(fmt.Sprintf("Decoding json: %s", err.Error()), w, 400)
+	if err := readJson(w, r, &req); err != nil {
+		ac.clientErrorWithCause(w, r, http.StatusBadRequest, "invalid request body", err)
 		return
 	}
-
+	if err := validateUserRequest(&req); err != nil {
+		ac.clientError(w, r, http.StatusBadRequest, err.Error())
+		return
+	}
 	uPass, err := ac.passwordEncoder.Encode(req.Password)
 	if err != nil {
-		dataError(fmt.Sprintf("Hashing: %s", err.Error()), w, 500)
+		ac.serverError(w, r, err)
 		return
 	}
 	uRow, err := ac.db.UpdateUser(r.Context(), database.UpdateUserParams{
-		req.Email,
-		uPass,
-		uid,
+		Email: req.Email,
+		Pass:  uPass,
+		ID:    uid,
 	})
 	if err != nil {
 		if isUniqueConstraintError(err) {
-			dataError("email already exists", w, 400)
+			ac.clientError(w, r, http.StatusBadRequest, "email already exists")
 			return
 		}
-		dataError(fmt.Sprintf("DB: %s", err.Error()), w, 500)
+		if errors.Is(err, sql.ErrNoRows) {
+			ac.clientError(w, r, http.StatusUnauthorized, "unauthorized")
+			return
+		}
+		ac.serverError(w, r, err)
 		return
 	}
 	jsonp, err := ac.addNewTokensToResponse(r.Context(), dbUserToUserResponse(&uRow))
 	if err != nil {
-		dataError(err.Error(), w, 500)
+		ac.serverError(w, r, err)
 		return
 	}
-	writeJson(*jsonp, w, 200)
+	_ = writeJson(*jsonp, w, http.StatusOK)
 }

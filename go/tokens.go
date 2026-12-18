@@ -37,8 +37,8 @@ func (ac *apiConf) makeJwt(uuidStr string, exp time.Duration) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
 		Issuer:    ac.jwtIssuer,
 		Subject:   uuidStr,
-		IssuedAt:  &jwt.NumericDate{now},
-		ExpiresAt: &jwt.NumericDate{now.Add(exp)},
+		IssuedAt:  &jwt.NumericDate{Time: now},
+		ExpiresAt: &jwt.NumericDate{Time: now.Add(exp)},
 	})
 	return token.SignedString(ac.jwtSecret)
 }
@@ -51,9 +51,9 @@ func (ac *apiConf) makeRefreshToken(ctx context.Context, uuidStr string) (string
 	token := hex.EncodeToString(k)
 	now := time.Now().UTC()
 	err := ac.db.CreateRefresh(ctx, database.CreateRefreshParams{
-		token,
-		uuidStr,
-		now.Add(time.Duration(60*24) * time.Hour),
+		Token:     token,
+		UserID:    uuidStr,
+		ExpiresAt: now.Add(time.Duration(60*24) * time.Hour),
 	})
 	if err != nil {
 		return "", err
