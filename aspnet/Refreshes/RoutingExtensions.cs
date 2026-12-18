@@ -21,7 +21,7 @@ internal static class RoutingExtensions
     }
 
     public static async Task<Results<Ok<Response>, UnauthorizedHttpResult>>
-    LoginByRefreshToken([FromHeader(Name = "Authorization")] string[] auth, TokenService tokSvc, BdChirpyContext repo,
+    LoginByRefreshToken([FromHeader(Name = "Authorization")] string[]? auth, TokenService tokSvc, BdChirpyContext repo,
         CancellationToken ct)
     {
         var bearer = auth._getBearer();
@@ -32,7 +32,7 @@ internal static class RoutingExtensions
         return TypedResults.Ok(new Response(token));
     }
     
-    public static async Task<NoContent> RevokeRefreshToken([FromHeader(Name = "Authorization")] string[] auth,
+    public static async Task<NoContent> RevokeRefreshToken([FromHeader(Name = "Authorization")] string[]? auth,
         BdChirpyContext repo, CancellationToken ct)
     {
         var bearer = auth._getBearer();
@@ -41,8 +41,10 @@ internal static class RoutingExtensions
         return TypedResults.NoContent();
     }   
 
-    private static string? _getBearer(this string[] auth)
+    private static string? _getBearer(this string[]? auth)
     {
+        if (auth is null)
+            return null;
         string? bearer = null;
         
         foreach (var s in auth)

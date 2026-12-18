@@ -1,16 +1,14 @@
 package main
 
 import (
-	"fmt"
+	"database/sql"
+	"errors"
+	"github.com/google/uuid"
 	"net/http"
 )
 
 func (ac *apiConf) polkaWebhook() http.Handler {
-	return chain(
-		http.HandlerFunc(ac.doPolka),
-		authApikey,
-		ac.authPolka,
-	)
+	return ac.withPolka(ac.doPolka)
 }
 
 type polkaRequest struct {
@@ -21,25 +19,30 @@ type polkaRequest struct {
 }
 
 func (ac *apiConf) doPolka(w http.ResponseWriter, r *http.Request) {
-	_pk := r.Context().Value("Auth-Polka")
-	if _pk == nil {
-		panic("missing polka middleware")
-	}
-	if _pk.(int) != 1 {
-		panic("bad polka value")
-	}
 	var req polkaRequest
-	if err := readJson(r, &req); err != nil {
-		dataError(fmt.Sprintf("Decoding json: %s", err.Error()), w, 400)
+	if err := readJson(w, r, &req); err != nil {
+		ac.clientErrorWithCause(w, r, http.StatusBadRequest, "invalid request body", err)
+		return
+	}
+	if req.Event == "" {
+		ac.clientError(w, r, http.StatusBadRequest, "invalid event")
 		return
 	}
 	if req.Event != "user.upgraded" {
-		w.WriteHeader(204)
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if _, err := uuid.Parse(req.Data.Uid); err != nil {
+		ac.clientError(w, r, http.StatusBadRequest, "invalid user_id")
 		return
 	}
 	if _, err := ac.db.UpgradeUser(r.Context(), req.Data.Uid); err != nil {
-		w.WriteHeader(404)
+		if errors.Is(err, sql.ErrNoRows) {
+			ac.clientError(w, r, http.StatusNotFound, "user not found")
+			return
+		}
+		ac.serverError(w, r, err)
 		return
 	}
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }

@@ -2,6 +2,7 @@ package com.moshy.jchirp.controllers;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.moshy.jchirp.exceptions.InvalidRequestException;
 import com.moshy.jchirp.repositories.UserRepository;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
@@ -38,8 +39,12 @@ public class PolkaController {
 
     @Transactional
     void upgrade(Polka request) {
+        if (request == null || request.event() == null || request.event().isBlank())
+            throw new InvalidRequestException("invalid event");
         if (!request.event().equals("user.upgraded"))
             return;
+        if (request.data() == null || request.data().id() == null)
+            throw new InvalidRequestException("invalid user_id");
         userRepo.upgradeUserToRed(request.data().id());
     }
 }

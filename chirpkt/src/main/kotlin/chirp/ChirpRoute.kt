@@ -1,6 +1,8 @@
 package chirp
 
 import delete
+import ApiException
+import Validators
 import get
 import io.ktor.http.HttpStatusCode
 import io.ktor.resources.Resource
@@ -42,6 +44,7 @@ internal fun Route.chirpRoutes(jwtService: JwtService, chirpService: ChirpServic
     get<ChirpRoute, List<ChirpResponse>>{ res ->
         val aid = res.authorId
         val sort = res.sort ?: "asc"
+        Validators.validateChirpSort(sort)
         val chirps = chirpService.getChirps(aid)
         return@get (
             if (sort == "desc")
@@ -65,7 +68,7 @@ internal fun Route.chirpRoutes(jwtService: JwtService, chirpService: ChirpServic
             val user = jwtService.getUser(call)
             val chirp = getChirpByIdOrThrow404(res.id)
             if (chirp.userId != user)
-                throw UnsupportedOperationException("can't delete someone else's chirp")
+                throw ApiException(HttpStatusCode.Forbidden, "forbidden")
             chirpService.deleteChirp(chirp.id)
         }
     }

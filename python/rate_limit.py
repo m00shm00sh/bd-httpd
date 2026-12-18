@@ -1,29 +1,64 @@
 import math
 import time
+from collections import OrderedDict
 from collections.abc import Awaitable, Callable
+from threading import Lock
 
 from fastapi import Request
-from limits import RateLimitItemPerSecond
-from limits.storage import MemoryStorage
-from limits.strategies import FixedWindowRateLimiter
 from starlette.responses import PlainTextResponse, Response
 
 from config import get_config
 
-_storage = MemoryStorage()
-_limiter = FixedWindowRateLimiter(_storage)
-_item: RateLimitItemPerSecond | None = None
+_DEFAULT_MAX_ENTRIES = 100_000
 
 
-def _get_item() -> RateLimitItemPerSecond:
-    global _item
-    if _item is None:
-        config = get_config()
-        _item = RateLimitItemPerSecond(
-            config.rate_limit_max_requests,
-            config.rate_limit_window_secs,
-        )
-    return _item
+class _FixedWindowState:
+    def __init__(self, max_entries: int = _DEFAULT_MAX_ENTRIES) -> None:
+        self._lock = Lock()
+        self._entries: OrderedDict[str, tuple[int, int]] = OrderedDict()
+        self._max_entries = max_entries
+
+    def allow(self, key: str, limit: int, window_secs: int) -> tuple[bool, int]:
+        now = time.monotonic()
+        window_number = int(now // window_secs)
+        with self._lock:
+            entry = self._entries.get(key)
+            if entry is None or entry[0] != window_number:
+                if len(self._entries) >= self._max_entries:
+                    self._evict_locked()
+                self._entries[key] = (window_number, 0)
+                self._entries.move_to_end(key)
+                entry = self._entries[key]
+            count = entry[1] + 1
+            self._entries[key] = (window_number, count)
+            self._entries.move_to_end(key)
+            if count <= limit:
+                return True, 0
+            reset_in = max(1, math.ceil(window_secs - (now % window_secs)))
+            return False, reset_in
+
+    def _evict_locked(self) -> None:
+        while self._entries:
+            # Drop obviously stale windows first, then the least-recently-used key.
+            key, (window_number, _) = next(iter(self._entries.items()))
+            del self._entries[key]
+            if len(self._entries) < self._max_entries:
+                return
+
+    def reset(self) -> None:
+        with self._lock:
+            self._entries.clear()
+
+
+_state = _FixedWindowState()
+_config = None
+
+
+def _get_config():
+    global _config
+    if _config is None:
+        _config = get_config()
+    return _config
 
 
 async def rate_limit_middleware(
@@ -32,10 +67,13 @@ async def rate_limit_middleware(
 ) -> Response:
     if request.url.path.startswith("/api/"):
         client_host = request.client.host if request.client else "unknown"
-        item = _get_item()
-        if not _limiter.hit(item, "api", client_host):
-            window = _limiter.get_window_stats(item, "api", client_host)
-            retry_after = max(1, math.ceil(window.reset_time - time.time()))
+        config = _get_config()
+        allowed, retry_after = _state.allow(
+            client_host,
+            config.rate_limit_max_requests,
+            config.rate_limit_window_secs,
+        )
+        if not allowed:
             return PlainTextResponse(
                 "Too many requests",
                 status_code=429,
@@ -45,4 +83,4 @@ async def rate_limit_middleware(
 
 
 def reset_rate_limit() -> None:
-    _storage.reset()
+    _state.reset()

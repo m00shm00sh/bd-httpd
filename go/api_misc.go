@@ -43,7 +43,7 @@ func (ac *apiConf) doResetDb(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	err := ac.db.DeleteUsers(r.Context())
 	if err != nil {
-		dataError(fmt.Sprintf("DB: %s", err.Error()), w, 500)
+		ac.serverError(w, r, err)
 		return
 	}
 	w.WriteHeader(200)

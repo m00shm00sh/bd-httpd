@@ -1,6 +1,6 @@
 package chirp
 
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.serialization.*
 import java.util.UUID
 

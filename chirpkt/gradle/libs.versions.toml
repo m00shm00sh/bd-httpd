@@ -1,18 +1,19 @@
 
 [versions]
-kotlin-version = "2.4.21"
-kx-datetime-version = "0.6.2"
-ktor-version = "3.2.3"
-logback-version = "1.5.18"
+kotlin-version = "2.5.0"
+kx-datetime-version = "0.9.0-0.6.x-compat"
+ktor-version = "3.6.3"
+logback-version = "1.6.10"
 
-flyway-version = "11.9.1"
-jooq-version = "3.20.5"
-hikaricp-version = "6.3.0"
-sqlite-version = "3.50.1.0"
+flyway-version = "13.15.0"
+jooq-version = "3.21.10"
+hikaricp-version = "7.1.0"
+sqlite-version = "3.55.0.0"
 
-hoplite-version = "2.9.0"
+hoplite-version = "3.0.11"
 bcrypt-version = "0.10.2"
-uuidgen-version = "5.1.0"
+uuidgen-version = "5.2.0"
+junit-version = "6.1.3"
 
 
 [libraries]
@@ -31,10 +32,12 @@ ktor-server-config-yaml = { module = "io.ktor:ktor-server-config-yaml", version.
 ktor-server-html-builder = { module = "io.ktor:ktor-server-html-builder", version.ref = "ktor-version" }
 ktor-server-di = { module = "io.ktor:ktor-server-di", version.ref = "ktor-version" }
 ktor-server-rate-limit = { module = "io.ktor:ktor-server-rate-limit", version.ref = "ktor-version" }
+ktor-server-body-limit = { module = "io.ktor:ktor-server-body-limit", version.ref = "ktor-version" }
 ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor-version" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor-version" }
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor-version" }
 kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin-version" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit-version" }
 
 hoplite-core = { module = "com.sksamuel.hoplite:hoplite-core", version.ref = "hoplite-version" }
 hoplite-datetime = { module = "com.sksamuel.hoplite:hoplite-datetime", version.ref = "hoplite-version" }
@@ -55,7 +58,7 @@ ktor-server = [ "ktor-server-core", "ktor-server-content-negotiation",
     "ktor-serialization-kotlinx-json", "ktor-server-host-common", "ktor-server-status-pages",
     "ktor-server-auth", "ktor-server-auth-jwt", "ktor-server-resources",
     "ktor-server-netty", "ktor-server-config-yaml", "ktor-server-html-builder",
-    "ktor-server-di", "ktor-server-rate-limit" ]
+    "ktor-server-di", "ktor-server-rate-limit", "ktor-server-body-limit" ]
 
 ktor-client = [ "ktor-client-core", "ktor-client-content-negotiation", "ktor-serialization-kotlinx-json" ]
 

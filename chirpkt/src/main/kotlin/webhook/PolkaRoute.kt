@@ -1,6 +1,8 @@
 package webhook
 
 import io.ktor.http.*
+import ApiException
+import Validators
 import io.ktor.resources.Resource
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -92,10 +94,11 @@ internal fun Route.polkaWebhook(userService: UserService) {
 
     authenticate("ApiKey") {
         post<PolkaRoute.Webhooks, PolkaRequest, Unit>(HttpStatusCode.NoContent) { _, req ->
+            Validators.validateNonBlankEvent(req.event)
             if (req.event == "user.upgraded" &&
                 !userService.upgradeUser(req.data.userId)
             )
-                throw NoSuchElementException()
+                throw ApiException(HttpStatusCode.NotFound, "user not found")
         }
     }
 }

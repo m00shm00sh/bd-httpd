@@ -34,6 +34,7 @@ dependencies {
     testImplementation(libs.bundles.ktor.client)
     testImplementation(libs.ktor.client.content.negotiation)
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.junit.jupiter)
 }
 
 flyway {
@@ -63,6 +64,10 @@ jooq {
 
 tasks.named("jooqCodegen") {
     dependsOn("flywayMigrate")
+}
+
+tasks.named("compileKotlin") {
+    dependsOn("jooqCodegen")
 }
 
 kotlin {

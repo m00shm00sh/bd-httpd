@@ -13,9 +13,11 @@ internal static class RoutingExtensions
         public void AddWebhookApiRoutes()
         {
             app.MapPost("/api/polka/webhooks",
-                async Task<Results<NoContent, NotFound>> (PolkaRequest req, BdChirpyContext repo,
-                    CancellationToken ct) =>
+                async Task<Results<NoContent, NotFound, BadRequest<string>>> (PolkaRequest? req,
+                    BdChirpyContext repo, CancellationToken ct) =>
                 {
+                    if (req is null || string.IsNullOrWhiteSpace(req.Event) || req.Data is null)
+                        return TypedResults.BadRequest("invalid request");
                     return req.Event switch
                     {
                         "user.upgraded" =>

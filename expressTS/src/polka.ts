@@ -30,7 +30,7 @@ export const handlePolkaWebhook = async (req: Request, res: Response): Promise<v
 		res.status(204).end()
 		return
 	}
-	const ok = await upgradeUserToRed(r.data.userId)
+	const ok = await upgradeUserToRed(r.data.user_id)
 	if (!ok)
 		throw new NotFound('no match for user')
 	res.status(204).end()

@@ -1,14 +1,32 @@
+import re
 from dataclasses import dataclass
 from typing import Self
 from uuid import UUID
 
 from passlib.context import CryptContext
-from pydantic import AwareDatetime, BaseModel, SecretStr
+from pydantic import AwareDatetime, BaseModel, SecretStr, field_validator
+
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_MAX_EMAIL_LENGTH = 254
 
 
 class UserRequest(BaseModel):
     email: str
     password: SecretStr
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value: str) -> str:
+        if len(value) > _MAX_EMAIL_LENGTH or not _EMAIL_RE.match(value):
+            raise ValueError("invalid email")
+        return value
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: SecretStr) -> SecretStr:
+        if not value.get_secret_value().strip():
+            raise ValueError("invalid password")
+        return value
 
 
 _password_crypter = CryptContext(schemes=["bcrypt"])

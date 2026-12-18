@@ -7,6 +7,7 @@ import com.moshy.jchirp.repositories.ChirpRepository;
 import com.moshy.jchirp.repositories.UserRepository;
 import com.moshy.jchirp.requests.ChirpRequest;
 import com.moshy.jchirp.responses.ChirpResponse;
+import com.moshy.jchirp.util.Validators;
 
 import jakarta.annotation.Nullable;
 import lombok.AllArgsConstructor;
@@ -36,8 +37,7 @@ class ChirpController {
     @Transactional
     ChirpResponse createChirp(Authentication auth, ChirpRequest req) {
         var uid = UUID.fromString(auth.getName());
-        if (req.body().length() > 140)
-            throw new ChirpTooLongException();
+        Validators.validateChirpBody(req.body());
         User u = userRepo.findById(uid).orElseThrow(() -> new IllegalArgumentException("bad uuid " + uid));
 
         Chirp c = new Chirp();
@@ -49,6 +49,8 @@ class ChirpController {
     }
 
     List<ChirpResponse> getAllChirps(@Nullable UUID authorId, @Nullable String sort) {
+        if (sort != null && !"asc".equals(sort) && !"desc".equals(sort))
+            throw new InvalidRequestException("invalid sort");
         var dbRows = (authorId != null)
                 ? chirpRepo.findByUserIdOrderByCreatedAt(authorId)
                 : chirpRepo.findByOrderByCreatedAt();
@@ -94,21 +96,39 @@ class ChirpRouter {
                     return ServerResponse.status(HttpStatus.CREATED).body(response);
                 })
                 .GET("/api/chirps", (req) -> {
-                    final var authorId = req.param("author_id")
-                            .map(UUID::fromString)
-                            .orElse(null);
-                    final var sort = req.param("sort").orElse(null);
+                    final UUID authorId;
+                    final var rawAuthorId = req.param("author_id").orElse(null);
+                    if (rawAuthorId == null) {
+                        authorId = null;
+                    } else {
+                        try {
+                            authorId = UUID.fromString(rawAuthorId);
+                        } catch (IllegalArgumentException ex) {
+                            throw new InvalidRequestException("invalid author_id");
+                        }
+                    }
+                    final var sort = req.param("sort").orElse("asc");
                     final var response = cc.getAllChirps(authorId, sort);
                     return ServerResponse.ok().body(response);
                 })
                 .GET("/api/chirps/{cid}", (req) -> {
-                    final var cid = UUID.fromString(req.pathVariable("cid"));
+                    final UUID cid;
+                    try {
+                        cid = UUID.fromString(req.pathVariable("cid"));
+                    } catch (IllegalArgumentException ex) {
+                        throw new InvalidRequestException("invalid chirp id");
+                    }
                     final var response = cc.findChirpById(cid);
                     return ServerResponse.ok().body(response);
                 })
                 .DELETE("/api/chirps/{cid}", (req) -> {
                     final var auth = GetAuthentication.getOrThrow();
-                    final var cid = UUID.fromString(req.pathVariable("cid"));
+                    final UUID cid;
+                    try {
+                        cid = UUID.fromString(req.pathVariable("cid"));
+                    } catch (IllegalArgumentException ex) {
+                        throw new InvalidRequestException("invalid chirp id");
+                    }
                     cc.deleteChirp(auth, cid);
                     return ServerResponse.status(HttpStatus.NO_CONTENT).build();
                 })

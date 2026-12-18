@@ -5,8 +5,11 @@ import cryptoRand
 import db.generated.tables.references.REFRESH_TOKENS
 import java.util.UUID
 import kotlin.time.DurationUnit
+import kotlin.time.Clock
 import kotlin.time.toDuration
-import kotlinx.datetime.*
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toJavaLocalDateTime
+import kotlinx.datetime.toLocalDateTime
 
 internal class RefreshService(private val db: Database) {
 
@@ -33,7 +36,10 @@ internal class RefreshService(private val db: Database) {
                     .from(REFRESH_TOKENS)
                     .where(REFRESH_TOKENS.TOKEN.eq(refresh)
                         .and(REFRESH_TOKENS.REVOKED_AT.isNull)
-                        .and(REFRESH_TOKENS.EXPIRES_AT.greaterThan(exp.toLocalDateTime(TimeZone.UTC).toJavaLocalDateTime())
+                        .and(
+                            REFRESH_TOKENS.EXPIRES_AT.greaterThan(
+                                exp.toLocalDateTime(TimeZone.UTC).toJavaLocalDateTime()
+                            )
                         ))
             }.suspendedBlockingFetch {
                 fetchOne()?.let { (uid) ->

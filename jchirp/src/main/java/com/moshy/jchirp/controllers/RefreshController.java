@@ -46,7 +46,7 @@ class RefreshController {
         String token = HeaderSupport.getByType(authorizations, "Bearer")
             .orElseThrow(AuthenticationException::new);
         if (refreshRepo.revokeToken(token, LocalDateTime.now(ZoneOffset.UTC)) == 0)
-            log.info("revoke failed to match a row: token={}", token);
+            log.info("revoke failed to match a refresh token row");
     }
 }
 

@@ -3,8 +3,11 @@ import type { HashedPassword } from './auth'
 import { hashPassword, checkPassword } from './auth'
 
 export const UserRequestSchema = z.object({
-	email: z.string().email(),
-	password: z.string()
+	email: z.string().email().max(254),
+	password: z.string().refine(
+		value => value.trim().length > 0,
+		{ message: 'invalid password' }
+	)
 })
 export type UserRequest = z.infer<typeof UserRequestSchema>
 export type UserRequestForStorage = {
@@ -32,7 +35,7 @@ export type UserResponseWithToken = UserResponse & {
 }
 
 export const ChirpRequestSchema = z.object({
-	body: z.string(),
+	body: z.string().max(140),
 })
 export type ChirpRequest = z.infer<typeof ChirpRequestSchema>
 
@@ -49,10 +52,9 @@ export type RefreshResponse = {
 }
 
 export const PolkaHookSchema = z.object({
-	event: z.string(),
+	event: z.string().min(1).max(128),
 	data: z.object({
-		userId: z.string().uuid()
+		user_id: z.string().uuid()
 	})
 })
 export type PolkaHook = z.infer<typeof PolkaHookSchema>
-

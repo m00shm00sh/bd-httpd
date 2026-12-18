@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 using aspnet.Auth;
 using aspnet.Db;
+using aspnet.Util;
 using aspnet.Refreshes;
 
 namespace aspnet.User;
@@ -18,6 +19,11 @@ internal static class RoutingExtensions
                 async Task<Results<Created<Response>, BadRequest<string>>> (
                     Request req, BdChirpyContext repo, CancellationToken ct) =>
                 {
+                    if (req is null || !InputValidation.IsValidEmail(req.Email)
+                        || !InputValidation.IsValidNewPassword(req.Password))
+                    {
+                        return TypedResults.BadRequest("invalid request");
+                    }
                     try
                     {
                         var res = await repo.CreateUser(req, ct);
@@ -31,10 +37,15 @@ internal static class RoutingExtensions
                 .WithName("CreateUser");
             
             app.MapPost("/api/login",
-                async Task<Results<Ok<LoginResponse>, UnauthorizedHttpResult>>(
+                async Task<Results<Ok<LoginResponse>, UnauthorizedHttpResult, BadRequest<string>>>(
                     Request req, BdChirpyContext repo, TokenService tokSvc, CancellationToken ct
                 ) =>
                 {
+                    if (req is null || !InputValidation.IsValidEmail(req.Email)
+                        || !InputValidation.IsValidLoginPassword(req.Password))
+                    {
+                        return TypedResults.BadRequest("invalid request");
+                    }
                     var row = await repo.FindUserByEmail(req, ct);
                     if (row is null)
                         return TypedResults.Unauthorized();
@@ -52,6 +63,11 @@ internal static class RoutingExtensions
                 async Task<Results<Ok<Response>, UnauthorizedHttpResult, BadRequest<string>>> (
                     Request req, ClaimsPrincipal user, BdChirpyContext repo, CancellationToken ct) =>
                 {
+                    if (req is null || !InputValidation.IsValidEmail(req.Email)
+                        || !InputValidation.IsValidNewPassword(req.Password))
+                    {
+                        return TypedResults.BadRequest("invalid request");
+                    }
                     var userId = user.GetSubjectId();
                     if (userId is null)
                     {
