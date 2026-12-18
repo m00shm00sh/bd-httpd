@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using EntityFramework.Exceptions.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 using aspnet.Auth;
@@ -13,11 +14,19 @@ internal static class RoutingExtensions
     {
         public void AddUserApiRoutes()
         {
-            app.MapPost("/api/users", 
-                async (Request req, BdChirpyContext repo, CancellationToken ct) =>
+            app.MapPost("/api/users",
+                async Task<Results<Created<Response>, BadRequest<string>>> (
+                    Request req, BdChirpyContext repo, CancellationToken ct) =>
                 {
-                    var res = await repo.CreateUser(req, ct);
-                    return TypedResults.Created((Uri?)null, res);
+                    try
+                    {
+                        var res = await repo.CreateUser(req, ct);
+                        return TypedResults.Created((Uri?)null, res);
+                    }
+                    catch (UniqueConstraintException)
+                    {
+                        return TypedResults.BadRequest("email already exists");
+                    }
                 })
                 .WithName("CreateUser");
             
@@ -40,7 +49,7 @@ internal static class RoutingExtensions
                 .WithName("LoginUser");
             
             app.MapPut("/api/users",
-                async Task<Results<Ok<Response>, UnauthorizedHttpResult>> (
+                async Task<Results<Ok<Response>, UnauthorizedHttpResult, BadRequest<string>>> (
                     Request req, ClaimsPrincipal user, BdChirpyContext repo, CancellationToken ct) =>
                 {
                     var userId = user.GetSubjectId();
@@ -48,8 +57,15 @@ internal static class RoutingExtensions
                     {
                         return TypedResults.Unauthorized();
                     }
-                    var r = await repo.UpdateUser(req, userId.Value, ct);
-                    return r != null ? TypedResults.Ok(r) : TypedResults.Unauthorized();
+                    try
+                    {
+                        var r = await repo.UpdateUser(req, userId.Value, ct);
+                        return r != null ? TypedResults.Ok(r) : TypedResults.Unauthorized();
+                    }
+                    catch (UniqueConstraintException)
+                    {
+                        return TypedResults.BadRequest("email already exists");
+                    }
                 })
                 .AddEndpointFilter<JwtAuthorizationEndpointFilter>()
                 .WithName("UpdateUser");

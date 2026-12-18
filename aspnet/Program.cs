@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.OpenApi;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using EntityFramework.Exceptions.PostgreSQL;
+
 using aspnet.Auth;
 using aspnet.Chirp;
 using aspnet.Db;
@@ -19,7 +21,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<BdChirpyContext>(options =>
     options.UseNpgsql(builder.Configuration.GetFromEnvironmentOrConfig(
         "DB_URL", "ConnectionStrings:DbUrl")
-    )
+    ).UseExceptionProcessor()
 );
 builder.Services.AddOpenApi(options =>
     options.CreateSchemaReferenceId = t =>
